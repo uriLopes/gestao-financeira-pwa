@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=7.0">
+  <link rel="stylesheet" href="style.css?v=8.0">
 </head>
 <body>
   <div id="app" class="app-container">
@@ -129,11 +129,13 @@
       <div class="drawer-content">
         <!-- Card de Conta e Nuvem Capri (Estilo Kimi OLED) -->
         <div id="drawerAccountSection" class="drawer-account-section">
-          <!-- Deslogado: Arte Globo com transição suave + Entrar com o Google -->
+          <!-- Arte Globo sempre visível no topo com transição suave -->
+          <div class="kimi-art-wrap">
+            <img src="assets/globe-art.png" alt="Capri World" class="kimi-globe-img">
+          </div>
+
+          <!-- Deslogado: Entrar com o Google -->
           <div id="authLoggedOut" class="kimi-auth-card">
-            <div class="kimi-art-wrap">
-              <img src="assets/globe-art.png" alt="Capri World" class="kimi-globe-img">
-            </div>
             <button id="btnKimiGoogleAuth" class="kimi-google-btn" title="Entrar com o Google">
               <svg class="google-g-icon" width="20" height="20" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -270,6 +272,6 @@
 
   </div>
 
-  <script src="app.js?v=7.0"></script>
+  <script src="app.js?v=8.0"></script>
 </body>
 </html>
