@@ -482,7 +482,7 @@ html, body {
   gap: 16px;
 }
 
-/* Card de Conta do Usuário no Drawer */
+/* Card de Conta do Usuário no Drawer (E-mail + PIN) */
 .drawer-account-section {
   padding-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
@@ -492,36 +492,111 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  background-color: #080808;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px;
 }
 
-.google-auth-btn {
-  width: 100%;
+.auth-card.logged-in {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.04) 0%, rgba(0, 0, 0, 0.6) 100%);
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.auth-card-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border-subtle);
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.auth-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-emerald);
+  text-transform: uppercase;
+}
+
+.auth-sub-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-input {
+  width: 100%;
+  background-color: #121212;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--text-main);
-  padding: 11px 14px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-input:focus {
+  border-color: var(--accent-emerald);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15);
+}
+
+.auth-pin-row {
+  display: flex;
+  gap: 6px;
+}
+
+.auth-pin {
+  flex: 1;
+  letter-spacing: 0.25em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.auth-submit-btn {
+  background: var(--accent-emerald);
+  color: #000000;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 0 14px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  white-space: nowrap;
+  transition: opacity 0.15s ease, transform 0.1s ease;
 }
 
-.google-auth-btn:hover {
-  background-color: var(--bg-surface);
-  border-color: rgba(255, 255, 255, 0.2);
+.auth-submit-btn:hover {
+  opacity: 0.9;
 }
 
-.google-auth-btn:active {
-  transform: scale(0.98);
+.auth-submit-btn:active {
+  transform: scale(0.97);
 }
 
-.google-icon {
-  flex-shrink: 0;
+.auth-msg {
+  font-size: 11.5px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  line-height: 1.35;
+}
+
+.auth-msg.error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.auth-msg.success {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .auth-status-hint {
@@ -530,7 +605,7 @@ html, body {
   gap: 6px;
   font-size: 11.5px;
   color: var(--text-dim);
-  padding: 0 4px;
+  padding: 0 2px;
 }
 
 .sync-dot {
@@ -567,14 +642,19 @@ html, body {
   gap: 10px;
 }
 
-.user-avatar {
-  width: 36px;
-  height: 36px;
+.user-avatar-badge {
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1.5px solid var(--accent-emerald);
-  object-fit: cover;
-  background-color: var(--bg-surface-elevated);
+  background: linear-gradient(135deg, var(--accent-emerald) 0%, #059669 100%);
+  color: #000000;
+  font-weight: 800;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
 }
 
 .user-info {
@@ -584,21 +664,21 @@ html, body {
   flex: 1;
 }
 
-.user-name {
-  font-size: 13.5px;
-  font-weight: 700;
+.user-email {
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.user-email {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.user-sync-status {
+  font-size: 11px;
+  color: var(--accent-emerald);
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .auth-sync-bar {
@@ -610,12 +690,23 @@ html, body {
   border-top: 1px dashed var(--border-subtle);
 }
 
-.sync-status {
+.sync-action-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--text-dim);
+  gap: 5px;
+  transition: background 0.15s ease;
+}
+
+.sync-action-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .signout-btn {

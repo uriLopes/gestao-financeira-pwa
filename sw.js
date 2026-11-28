@@ -1,11 +1,10 @@
 // sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'financas-notes-v10';
+const CACHE_NAME = 'capri-v11';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './style.css',
   './app.js',
-  './firebase-config.js',
   './manifest.json',
   './assets/capri-brand.png',
   './assets/icon-192.png',
@@ -43,6 +42,8 @@ self.addEventListener('activate', (event) => {
 // e garante funcionamento 100% off-line quando desconectado.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Bypassa requisições de API para nunca salvar dados de usuários no cache de estáticos
+  if (event.request.url.includes('/api/')) return;
 
   event.respondWith(
     fetch(event.request)
