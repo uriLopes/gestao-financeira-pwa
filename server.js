@@ -50,7 +50,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n======================================================`);
-  console.log(`🚀 Finanças Notes PWA ativo em: http://localhost:${PORT}`);
+  console.log(`🚀 Capri PWA ativo em: http://localhost:${PORT}`);
   console.log(`📱 Acesso na rede local (celular): http://192.168.29.7:${PORT}`);
   console.log(`======================================================\n`);
 });

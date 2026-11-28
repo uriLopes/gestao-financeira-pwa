@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Bloco de notas financeiro pessoal estilo Samsung Notes com cálculo automático em tempo real.">
+  <meta name="description" content="Capri - Bloco de notas financeiro pessoal estilo Samsung Notes com cálculo automático em tempo real.">
   
-  <title>Finanças Notes</title>
+  <title>Capri</title>
   
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=2.3">
+  <link rel="stylesheet" href="style.css?v=2.4">
 </head>
 <body>
   <div id="app" class="app-container">
@@ -119,9 +119,6 @@
           <span id="sumTotal" class="summary-value">R$ 0,00</span>
         </div>
       </div>
-      <button id="btnFooterAddSection" class="footer-action-btn" title="Criar Nova Seção (//)">
-        <span class="footer-btn-icon">+</span> Seção
-      </button>
     </footer>
 
     <!-- Menu Lateral (Drawer) -->
@@ -130,7 +127,7 @@
       <div class="drawer-header">
         <div class="drawer-brand">
           <div class="brand-dot"></div>
-          <h2>Finanças Notes</h2>
+          <h2>Capri</h2>
         </div>
         <button id="btnCloseDrawer" class="icon-btn" aria-label="Fechar">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -141,74 +138,20 @@
       </div>
 
       <div class="drawer-content">
-        <!-- Seção de Notas / Meses -->
+        <!-- Seção de Notas -->
         <div class="drawer-section">
           <div class="section-title-wrap">
-            <span class="section-title">SUAS NOTAS (MESES)</span>
-            <button id="btnNewNoteDrawer" class="text-btn">+ Nova</button>
+            <span class="section-title">SUAS NOTAS</span>
+            <button id="btnNewNoteDrawer" class="text-btn">add nota</button>
           </div>
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
         </div>
-
-        <!-- Ações do Mês Atual -->
-        <div class="drawer-section">
-          <span class="section-title">AÇÕES DO MÊS ATUAL</span>
-          <div class="drawer-actions">
-            <button id="btnDuplicateNote" class="drawer-action-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              Duplicar Mês (Novo Mês)
-            </button>
-            <button id="btnCopyClean" class="drawer-action-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-              </svg>
-              Copiar Texto Limpo
-            </button>
-            <button id="btnClearCurrent" class="drawer-action-btn danger">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-              </svg>
-              Limpar Lançamentos da Nota
-            </button>
-          </div>
-        </div>
-
-        <!-- Backup & Arquivo -->
-        <div class="drawer-section">
-          <span class="section-title">BACKUP E DADOS</span>
-          <div class="drawer-actions">
-            <button id="btnExportBackup" class="drawer-action-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              Exportar Backup (.json)
-            </button>
-            <button id="btnImportBackup" class="drawer-action-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-              Importar Backup (.json)
-            </button>
-            <input type="file" id="fileInputBackup" accept=".json" style="display:none;">
-          </div>
-        </div>
-
-        <div class="drawer-footer">
-          <p class="footer-hint">Dica: Digite <code>//nome</code> e aperte <code>Enter</code> para criar uma seção com soma automática.</p>
-        </div>
       </div>
     </aside>
+
+    <input type="file" id="fileInputBackup" accept=".json" style="display:none;">
 
     <!-- Menu de Opções Rápido do Topo (Dropdown) -->
     <div id="quickMenuDropdown" class="quick-dropdown hidden">
@@ -274,6 +217,6 @@
 
   </div>
 
-  <script src="app.js?v=2.3"></script>
+  <script src="app.js?v=2.4"></script>
 </body>
 </html>

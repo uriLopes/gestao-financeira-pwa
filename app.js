@@ -1,4 +1,4 @@
-// app.js - Finanças Notes Engine
+// app.js - Capri Engine
 // Minimalist PWA Personal Finance (Samsung Notes OLED style)
 
 (function () {
@@ -42,7 +42,6 @@
   const editor = document.getElementById('editor');
   const currentNoteTitle = document.getElementById('currentNoteTitle');
   const summaryContent = document.getElementById('summaryContent');
-  const btnFooterAddSection = document.getElementById('btnFooterAddSection');
 
   // Visões
   const editorView = document.getElementById('editorView');
@@ -761,17 +760,6 @@
       }
     });
 
-    // Botão + Seção no Rodapé (Footer)
-    safeOn(btnFooterAddSection, 'click', () => {
-      editor.focus();
-      const pos = editor.selectionStart;
-      const text = editor.value;
-      const isNewLine = pos === 0 || text.charAt(pos - 1) === '\n';
-      const insert = isNewLine ? '// ' : '\n// ';
-      replaceTextRange(pos, pos, insert, pos + insert.length);
-      handleEditorInput();
-    });
-
     // Clique no Resumo do Rodapé (alterna para Cards Dashboard)
     safeOn(summaryContent, 'click', () => {
       toggleView();
@@ -885,7 +873,7 @@
         navigator.serviceWorker
           .register('./sw.js')
           .then((reg) => {
-            console.log('Finanças Notes Service Worker ativo com escopo:', reg.scope);
+            console.log('Capri Service Worker ativo com escopo:', reg.scope);
           })
           .catch((err) => {
             console.log('Falha ao registrar Service Worker:', err);

@@ -1,7 +1,7 @@
 {
-  "name": "Finanças Notes - Gestão Minimalista",
-  "short_name": "Finanças",
-  "description": "Bloco de notas financeiro pessoal estilo Samsung Notes com cálculo automático em tempo real.",
+  "name": "Capri - Gestão Financeira",
+  "short_name": "Capri",
+  "description": "Capri - Bloco de notas financeiro pessoal estilo Samsung Notes com cálculo automático em tempo real.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
