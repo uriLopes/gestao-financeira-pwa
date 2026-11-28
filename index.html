@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Bloco de notas financeiro pessoal estilo Samsung Notes com cálculo automático em tempo real.">
+  
+  <title>Finanças Notes</title>
+  
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-container">
+    
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button id="btnMenu" class="icon-btn" aria-label="Abrir Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <!-- Selector de Nota/Mês -->
+      <div id="noteSelectorBtn" class="note-selector" role="button" tabindex="0">
+        <span id="currentNoteTitle" class="note-title">Nov. 2026</span>
+        <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <!-- Ações Rápidas do Topo -->
+      <div class="top-actions">
+        <button id="btnToggleView" class="icon-btn" title="Alternar Modo Visual" aria-label="Alternar Visão">
+          <svg id="iconCards" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9"></rect>
+            <rect x="14" y="3" width="7" height="5"></rect>
+            <rect x="14" y="12" width="7" height="9"></rect>
+            <rect x="3" y="16" width="7" height="5"></rect>
+          </svg>
+          <svg id="iconEditor" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+        <button id="btnMore" class="icon-btn" aria-label="Mais Opções">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="1.5"></circle>
+            <circle cx="12" cy="5" r="1.5"></circle>
+            <circle cx="12" cy="19" r="1.5"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content: View Editor & View Cards -->
+    <main class="main-content">
+      
+      <!-- Visão 1: Bloco de Notas Inteligente -->
+      <section id="editorView" class="view-section active">
+        <div class="editor-wrapper">
+          <div id="backdrop" class="editor-backdrop" aria-hidden="true"></div>
+          <textarea
+            id="editor"
+            class="editor-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            placeholder="Comece digitando //nome para criar uma seção...&#10;Ex: //gastos essenciais&#10;• Aluguel: 1200"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- Visão 2: Dashboard Visual em Cards -->
+      <section id="cardsView" class="view-section">
+        <div class="cards-container">
+          <!-- Visão Geral de Balanço -->
+          <div class="summary-hero-card">
+            <div class="hero-header">
+              <span class="hero-label">Balanço do Mês</span>
+              <span id="heroMonthBadge" class="hero-badge">Nov. 2026</span>
+            </div>
+            <div id="heroBalanceValue" class="hero-value positive">R$ 0,00</div>
+            <div class="hero-grid">
+              <div class="hero-metric">
+                <span class="metric-label">Recebido</span>
+                <span id="heroIncome" class="metric-value income">R$ 0,00</span>
+              </div>
+              <div class="hero-metric">
+                <span class="metric-label">Despesas</span>
+                <span id="heroExpense" class="metric-value expense">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista de Categorias / Seções em Cards -->
+          <div id="cardsList" class="category-cards-list">
+            <!-- Gerado dinamicamente -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Barra de Ferramentas Rápida (Teclado / Mobile) -->
+    <div id="quickToolbar" class="quick-toolbar">
+      <button id="btnQuickSection" class="tool-btn highlight" title="Criar Seção">
+        <span class="btn-icon">+</span> Seção
+      </button>
+      <button id="btnQuickBullet" class="tool-btn" title="Adicionar Marcador">
+        • Item
+      </button>
+      <button id="btnQuickColon" class="tool-btn" title="Dois-pontos valor">
+        : R$
+      </button>
+      <button id="btnQuickCents" class="tool-btn" title="Centavos ,00">
+        ,00
+      </button>
+      <button id="btnQuickCopy" class="tool-btn" title="Copiar Texto">
+        Copiar
+      </button>
+      <button id="btnQuickUndo" class="tool-btn" title="Desfazer">
+        Desfazer
+      </button>
+    </div>
+
+    <!-- Barra de Resumo Fixa (Rodapé) -->
+    <footer class="bottom-summary-bar">
+      <div id="summaryContent" class="summary-content">
+        <!-- Renderizado dinamicamente -->
+        <div class="summary-item">
+          <span class="summary-label">Total</span>
+          <span id="sumTotal" class="summary-value">R$ 0,00</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Menu Lateral (Drawer) -->
+    <div id="drawerOverlay" class="drawer-overlay"></div>
+    <aside id="drawer" class="drawer">
+      <div class="drawer-header">
+        <div class="drawer-brand">
+          <div class="brand-dot"></div>
+          <h2>Finanças Notes</h2>
+        </div>
+        <button id="btnCloseDrawer" class="icon-btn" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-content">
+        <!-- Seção de Notas / Meses -->
+        <div class="drawer-section">
+          <div class="section-title-wrap">
+            <span class="section-title">SUAS NOTAS (MESES)</span>
+            <button id="btnNewNoteDrawer" class="text-btn">+ Nova</button>
+          </div>
+          <div id="notesList" class="notes-list">
+            <!-- Injetado dinamicamente -->
+          </div>
+        </div>
+
+        <!-- Ações do Mês Atual -->
+        <div class="drawer-section">
+          <span class="section-title">AÇÕES DO MÊS ATUAL</span>
+          <div class="drawer-actions">
+            <button id="btnDuplicateNote" class="drawer-action-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Duplicar Mês (Novo Mês)
+            </button>
+            <button id="btnCopyClean" class="drawer-action-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              </svg>
+              Copiar Texto Limpo
+            </button>
+            <button id="btnClearCurrent" class="drawer-action-btn danger">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Limpar Lançamentos da Nota
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup & Arquivo -->
+        <div class="drawer-section">
+          <span class="section-title">BACKUP E DADOS</span>
+          <div class="drawer-actions">
+            <button id="btnExportBackup" class="drawer-action-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Exportar Backup (.json)
+            </button>
+            <button id="btnImportBackup" class="drawer-action-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Importar Backup (.json)
+            </button>
+            <input type="file" id="fileInputBackup" accept=".json" style="display:none;">
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <p class="footer-hint">Dica: Digite <code>//nome</code> e aperte <code>Enter</code> para criar uma seção com soma automática.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Menu de Opções Rápido do Topo (Dropdown) -->
+    <div id="quickMenuDropdown" class="quick-dropdown hidden">
+      <button id="qmenuNewNote" class="dropdown-item">Nova Nota</button>
+      <button id="qmenuDuplicate" class="dropdown-item">Duplicar Mês</button>
+      <button id="qmenuCopy" class="dropdown-item">Copiar Texto</button>
+      <button id="qmenuExport" class="dropdown-item">Exportar Backup</button>
+    </div>
+
+    <!-- Modal: Nova Nota -->
+    <div id="modalNewNote" class="modal-overlay hidden">
+      <div class="modal-card">
+        <h3 class="modal-title">Criar Nova Nota</h3>
+        <p class="modal-sub">Informe o nome do mês ou período da nota.</p>
+        <input type="text" id="inputNewNoteTitle" class="modal-input" placeholder="Ex: Dez. 2026" maxlength="30">
+        <div class="modal-actions">
+          <button id="btnCancelNewNote" class="modal-btn secondary">Cancelar</button>
+          <button id="btnConfirmNewNote" class="modal-btn primary">Criar Nota</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Duplicar Nota -->
+    <div id="modalDuplicate" class="modal-overlay hidden">
+      <div class="modal-card">
+        <h3 class="modal-title">Duplicar Mês</h3>
+        <p class="modal-sub">Escolha o nome e como deseja duplicar o mês atual:</p>
+        <input type="text" id="inputDupTitle" class="modal-input" placeholder="Ex: Jan. 2027" maxlength="30">
+        
+        <div class="duplicate-options">
+          <label class="radio-option">
+            <input type="radio" name="dupMode" value="keepHeadersOnly" checked>
+            <div class="radio-text">
+              <strong>Manter apenas cabeçalhos</strong>
+              <span>Cria o novo mês com as seções vazias prontas para lançar.</span>
+            </div>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dupMode" value="keepItemsResetValues">
+            <div class="radio-text">
+              <strong>Manter descrições (zerar valores)</strong>
+              <span>Mantém as contas cadastradas com valores zerados.</span>
+            </div>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dupMode" value="exactClone">
+            <div class="radio-text">
+              <strong>Clone idêntico</strong>
+              <span>Copia exatamente tudo como está no mês atual.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnCancelDup" class="modal-btn secondary">Cancelar</button>
+          <button id="btnConfirmDup" class="modal-btn primary">Duplicar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast hidden"></div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "gestao-financeira-pwa",
+  "version": "1.0.0",
+  "description": "Aplicativo web minimalista de gestão financeira pessoal estilo Samsung Notes OLED",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["pwa", "finance", "samsung-notes", "oled", "offline-first"],
+  "author": "Iury Lopes",
+  "license": "MIT"
+}
