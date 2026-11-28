@@ -40,10 +40,8 @@
 
   // --- Elementos do DOM ---
   const editor = document.getElementById('editor');
-  const backdrop = document.getElementById('backdrop');
   const currentNoteTitle = document.getElementById('currentNoteTitle');
   const summaryContent = document.getElementById('summaryContent');
-  const quickToolbar = document.getElementById('quickToolbar');
 
   // Visões
   const editorView = document.getElementById('editorView');
@@ -158,7 +156,7 @@
     // 1º Passo: Mapear seções e somar itens
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      const headerMatch = line.match(/^->\s*(.+?)(?:\s*\((?:R\$\s*:?\s*)?[^)]*\))?$/);
+      const headerMatch = line.match(/^->\s*([^(]+?)(?:\s*\(.*)?$/);
 
       if (headerMatch) {
         currentSec = {
@@ -251,49 +249,11 @@
     };
   }
 
-  // --- Renderização do Backdrop (Sintaxe Colorida) ---
-
-  function renderBackdrop(text) {
-    const lines = text.split('\n');
-    const htmlLines = lines.map((line) => {
-      if (!line) {
-        return '<div class="line line-empty">&nbsp;</div>';
-      }
-
-      // Linha de Cabeçalho
-      const headerMatch = line.match(/^(->\s*)(.+?)(\s*\((?:R\$\s*:?\s*)?[^)]*\))$/);
-      if (headerMatch) {
-        return `<div class="line line-header"><span class="header-arrow">${escapeHTML(headerMatch[1])}</span><span class="header-name">${escapeHTML(headerMatch[2])}</span> <span class="header-badge">${escapeHTML(headerMatch[3])}</span></div>`;
-      }
-
-      // Linha com marcador •
-      if (line.trim().startsWith('•')) {
-        const val = parseNumberFromLine(line);
-        const bulletClass = 'line-bullet';
-        let valSpan = '';
-        if (val !== null) {
-          const isNeg = val < 0;
-          valSpan = isNeg ? 'line-val-neg' : 'line-val';
-        }
-        return `<div class="line line-item"><span class="${bulletClass}">•</span> ${escapeHTML(line.replace(/^\s*•/, ''))}</div>`;
-      }
-
-      return `<div class="line">${escapeHTML(line)}</div>`;
-    });
-
-    backdrop.innerHTML = htmlLines.join('');
-  }
-
   function escapeHTML(str) {
     return str
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
-  }
-
-  function syncScroll() {
-    backdrop.scrollTop = editor.scrollTop;
-    backdrop.scrollLeft = editor.scrollLeft;
   }
 
   // --- Atualização da Interface e Sumário ---
@@ -409,7 +369,6 @@
       isUpdatingFromParser = false;
     }
 
-    renderBackdrop(parsed.text);
     updateUI(parsed);
     saveCurrentNoteDebounced();
   }
@@ -487,53 +446,6 @@
     editor.setSelectionRange(newCursorPos, newCursorPos);
   }
 
-  // --- Barra de Ferramentas Rápida (Ações Móveis) ---
-
-  function setupQuickToolbar() {
-    document.getElementById('btnQuickSection').addEventListener('click', () => {
-      editor.focus();
-      const pos = editor.selectionStart;
-      const text = editor.value;
-      const isNewLine = pos === 0 || text.charAt(pos - 1) === '\n';
-      const insert = isNewLine ? '// ' : '\n// ';
-      replaceTextRange(pos, pos, insert, pos + insert.length);
-      handleEditorInput();
-    });
-
-    document.getElementById('btnQuickBullet').addEventListener('click', () => {
-      editor.focus();
-      const pos = editor.selectionStart;
-      const text = editor.value;
-      const isNewLine = pos === 0 || text.charAt(pos - 1) === '\n';
-      const insert = isNewLine ? '• ' : '\n• ';
-      replaceTextRange(pos, pos, insert, pos + insert.length);
-      handleEditorInput();
-    });
-
-    document.getElementById('btnQuickColon').addEventListener('click', () => {
-      editor.focus();
-      const pos = editor.selectionStart;
-      replaceTextRange(pos, pos, ': ', pos + 2);
-      handleEditorInput();
-    });
-
-    document.getElementById('btnQuickCents').addEventListener('click', () => {
-      editor.focus();
-      const pos = editor.selectionStart;
-      replaceTextRange(pos, pos, ',00', pos + 3);
-      handleEditorInput();
-    });
-
-    document.getElementById('btnQuickCopy').addEventListener('click', () => {
-      copyCleanText();
-    });
-
-    document.getElementById('btnQuickUndo').addEventListener('click', () => {
-      document.execCommand('undo');
-      handleEditorInput();
-    });
-  }
-
   // --- Gerenciamento de Múltiplas Notas (Meses) ---
 
   function loadNotesFromStorage() {
@@ -594,7 +506,6 @@
     // Processa inicialmente
     const parsed = processDocument(active.content, 0, 0);
     editor.value = parsed.text;
-    renderBackdrop(parsed.text);
     updateUI(parsed);
 
     renderDrawerNotesList();
@@ -668,7 +579,7 @@
       const preserved = [];
       for (const l of lines) {
         if (l.startsWith('->')) {
-          const match = l.match(/^->\s*(.+?)(?:\s*\((?:R\$\s*:?\s*)?[^)]*\))?$/);
+          const match = l.match(/^->\s*([^(]+?)(?:\s*\(.*)?$/);
           if (match) {
             preserved.push(`-> ${match[1].trim()} (R$: 0,00)`);
             preserved.push('• ');
@@ -683,7 +594,7 @@
       const preserved = [];
       for (const l of lines) {
         if (l.startsWith('->')) {
-          const match = l.match(/^->\s*(.+?)(?:\s*\((?:R\$\s*:?\s*)?[^)]*\))?$/);
+          const match = l.match(/^->\s*([^(]+?)(?:\s*\(.*)?$/);
           preserved.push(`-> ${match ? match[1].trim() : 'Geral'} (R$: 0,00)`);
         } else if (l.trim().startsWith('•')) {
           const cleanDesc = l.replace(/^\s*•\s*/, '').replace(/[:\s][^:]*$/, '').trim();
@@ -805,7 +716,6 @@
       cardsView.classList.add('active');
       iconCards.classList.add('hidden');
       iconEditor.classList.remove('hidden');
-      quickToolbar.style.display = 'none';
       // Processa e atualiza cards
       const parsed = processDocument(editor.value, 0, 0);
       updateCardsView(parsed);
@@ -815,7 +725,6 @@
       editorView.classList.add('active');
       iconEditor.classList.add('hidden');
       iconCards.classList.remove('hidden');
-      quickToolbar.style.display = 'flex';
       editor.focus();
     }
   }
@@ -826,10 +735,6 @@
     // Editor
     editor.addEventListener('input', handleEditorInput);
     editor.addEventListener('keydown', handleEditorKeyDown);
-    editor.addEventListener('scroll', syncScroll);
-
-    // Barra Rápida Mobile
-    setupQuickToolbar();
 
     // Alternar Visão
     btnToggleView.addEventListener('click', toggleView);

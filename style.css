@@ -146,80 +146,34 @@ html, body {
 
 /* Editor Wrapper */
 .editor-wrapper {
-  position: relative;
   flex: 1;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  background-color: var(--bg-oled);
+  position: relative;
+  display: flex;
 }
 
-.editor-backdrop,
+/* Textarea Principal */
 .editor-textarea {
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 100%;
   height: 100%;
-  padding: 16px 18px;
+  padding: 20px 20px;
   font-family: var(--font-mono);
   font-size: 16px;
-  line-height: 1.68;
-  letter-spacing: -0.3px;
+  line-height: 1.7;
+  letter-spacing: -0.2px;
+  color: var(--text-main);
+  background-color: var(--bg-oled);
+  caret-color: var(--accent-emerald);
+  border: none;
+  outline: none;
+  resize: none;
   white-space: pre-wrap;
   word-wrap: break-word;
   tab-size: 2;
   overflow-y: auto;
   box-sizing: border-box;
-}
-
-.editor-backdrop {
-  z-index: 1;
-  pointer-events: none;
-  background: transparent;
-  color: transparent;
-  user-select: none;
-}
-
-/* Estilos de realce no Backdrop */
-.editor-backdrop .line-header {
-  color: var(--accent-blue);
-  font-weight: 700;
-  background: rgba(56, 189, 248, 0.08);
-  border-radius: 4px;
-  display: inline-block;
-  padding: 0 4px;
-  margin: 0 -4px;
-}
-
-.editor-backdrop .line-header .header-badge {
-  color: var(--accent-emerald);
-  font-weight: 700;
-}
-
-.editor-backdrop .line-bullet {
-  color: var(--text-dim);
-  font-weight: 700;
-}
-
-.editor-backdrop .line-val {
-  color: var(--accent-emerald-light);
-  font-weight: 600;
-}
-
-.editor-backdrop .line-val-neg {
-  color: var(--accent-rose);
-  font-weight: 600;
-}
-
-/* Textarea Principal */
-.editor-textarea {
-  z-index: 2;
-  background: transparent;
-  color: var(--text-main);
-  caret-color: var(--accent-emerald);
-  border: none;
-  outline: none;
-  resize: none;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -229,57 +183,6 @@ html, body {
   font-style: italic;
   font-size: 14.5px;
   line-height: 1.6;
-}
-
-/* Quick Toolbar */
-.quick-toolbar {
-  height: var(--toolbar-height);
-  background-color: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  overflow-x: auto;
-  flex-shrink: 0;
-  scrollbar-width: none;
-}
-
-.quick-toolbar::-webkit-scrollbar {
-  display: none;
-}
-
-.tool-btn {
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-main);
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: background 0.12s ease, border-color 0.12s ease;
-}
-
-.tool-btn:active {
-  background-color: #1a1d26;
-  border-color: var(--accent-blue);
-}
-
-.tool-btn.highlight {
-  background: rgba(56, 189, 248, 0.15);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: var(--accent-blue);
-}
-
-.tool-btn .btn-icon {
-  font-size: 15px;
-  font-weight: 700;
 }
 
 /* Fixed Bottom Summary Bar */
