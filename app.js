@@ -554,13 +554,14 @@
     const newNote = {
       id: 'note_' + Date.now(),
       title: cleanTitle,
-      content: `-> Recebido (R$: 0,00)\n• Salário: 0,00\n\n-> Gastos Essenciais (R$: 0,00)\n• Aluguel: 0,00\n\n-> Lazer (R$: 0,00)\n• `,
+      content: '',
       updatedAt: Date.now()
     };
 
     notes.unshift(newNote);
     saveNotesToStorage();
     switchNote(newNote.id);
+    editor.focus();
     showToast(`Nota "${cleanTitle}" criada!`);
   }
 
