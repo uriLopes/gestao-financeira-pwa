@@ -42,6 +42,7 @@
   const editor = document.getElementById('editor');
   const currentNoteTitle = document.getElementById('currentNoteTitle');
   const summaryContent = document.getElementById('summaryContent');
+  const btnFooterAddSection = document.getElementById('btnFooterAddSection');
 
   // Visões
   const editorView = document.getElementById('editorView');
@@ -729,61 +730,82 @@
     }
   }
 
+  function safeOn(el, event, handler) {
+    if (el) {
+      el.addEventListener(event, handler);
+    }
+  }
+
   // --- Registro de Eventos da Interface ---
 
   function setupEvents() {
     // Editor
-    editor.addEventListener('input', handleEditorInput);
-    editor.addEventListener('keydown', handleEditorKeyDown);
+    safeOn(editor, 'input', handleEditorInput);
+    safeOn(editor, 'keydown', handleEditorKeyDown);
 
-    // Alternar Visão
-    btnToggleView.addEventListener('click', toggleView);
+    // Alternar Visão no Header
+    safeOn(btnToggleView, 'click', toggleView);
 
-    // Drawer
-    btnMenu.addEventListener('click', openDrawer);
-    btnCloseDrawer.addEventListener('click', closeDrawer);
-    drawerOverlay.addEventListener('click', closeDrawer);
+    // Botões do Header
+    safeOn(btnMenu, 'click', openDrawer);
+    safeOn(btnCloseDrawer, 'click', closeDrawer);
+    safeOn(drawerOverlay, 'click', closeDrawer);
+    safeOn(noteSelectorBtn, 'click', openDrawer);
 
-    // Dropdown Rápido
-    noteSelectorBtn.addEventListener('click', openDrawer);
-    btnMore.addEventListener('click', (e) => {
+    safeOn(btnMore, 'click', (e) => {
       e.stopPropagation();
       toggleQuickMenu();
     });
 
     document.addEventListener('click', (e) => {
-      if (!quickMenuDropdown.contains(e.target) && e.target !== btnMore) {
+      if (quickMenuDropdown && !quickMenuDropdown.contains(e.target) && !btnMore.contains(e.target)) {
         closeQuickMenu();
       }
     });
 
+    // Botão + Seção no Rodapé (Footer)
+    safeOn(btnFooterAddSection, 'click', () => {
+      editor.focus();
+      const pos = editor.selectionStart;
+      const text = editor.value;
+      const isNewLine = pos === 0 || text.charAt(pos - 1) === '\n';
+      const insert = isNewLine ? '// ' : '\n// ';
+      replaceTextRange(pos, pos, insert, pos + insert.length);
+      handleEditorInput();
+    });
+
+    // Clique no Resumo do Rodapé (alterna para Cards Dashboard)
+    safeOn(summaryContent, 'click', () => {
+      toggleView();
+    });
+
     // Ações Rápidas do Topo Dropdown
-    qmenuNewNote.addEventListener('click', () => {
+    safeOn(qmenuNewNote, 'click', () => {
       closeQuickMenu();
       openModalNewNote();
     });
 
-    qmenuDuplicate.addEventListener('click', () => {
+    safeOn(qmenuDuplicate, 'click', () => {
       closeQuickMenu();
       openModalDuplicate();
     });
 
-    qmenuCopy.addEventListener('click', () => {
+    safeOn(qmenuCopy, 'click', () => {
       closeQuickMenu();
       copyCleanText();
     });
 
-    qmenuExport.addEventListener('click', () => {
+    safeOn(qmenuExport, 'click', () => {
       closeQuickMenu();
       exportBackupJSON();
     });
 
     // Ações do Drawer
-    btnNewNoteDrawer.addEventListener('click', openModalNewNote);
-    btnDuplicateNote.addEventListener('click', openModalDuplicate);
-    btnCopyClean.addEventListener('click', copyCleanText);
+    safeOn(btnNewNoteDrawer, 'click', openModalNewNote);
+    safeOn(btnDuplicateNote, 'click', openModalDuplicate);
+    safeOn(btnCopyClean, 'click', copyCleanText);
 
-    btnClearCurrent.addEventListener('click', () => {
+    safeOn(btnClearCurrent, 'click', () => {
       if (confirm('Deseja limpar todos os lançamentos desta nota? Os cabeçalhos das seções serão mantidos.')) {
         const lines = editor.value.split('\n');
         const preserved = lines.filter((l) => l.startsWith('->'));
@@ -794,9 +816,11 @@
       }
     });
 
-    btnExportBackup.addEventListener('click', exportBackupJSON);
-    btnImportBackup.addEventListener('click', () => fileInputBackup.click());
-    fileInputBackup.addEventListener('change', (e) => {
+    safeOn(btnExportBackup, 'click', exportBackupJSON);
+    safeOn(btnImportBackup, 'click', () => {
+      if (fileInputBackup) fileInputBackup.click();
+    });
+    safeOn(fileInputBackup, 'change', (e) => {
       if (e.target.files && e.target.files[0]) {
         importBackupJSON(e.target.files[0]);
         e.target.value = '';
@@ -806,48 +830,52 @@
     // Modal Nova Nota
     function openModalNewNote() {
       closeDrawer();
-      inputNewNoteTitle.value = '';
-      modalNewNote.classList.remove('hidden');
-      setTimeout(() => inputNewNoteTitle.focus(), 80);
+      if (inputNewNoteTitle) inputNewNoteTitle.value = '';
+      if (modalNewNote) modalNewNote.classList.remove('hidden');
+      setTimeout(() => {
+        if (inputNewNoteTitle) inputNewNoteTitle.focus();
+      }, 80);
     }
 
-    btnCancelNewNote.addEventListener('click', () => {
-      modalNewNote.classList.add('hidden');
+    safeOn(btnCancelNewNote, 'click', () => {
+      if (modalNewNote) modalNewNote.classList.add('hidden');
     });
 
-    btnConfirmNewNote.addEventListener('click', () => {
-      const title = inputNewNoteTitle.value.trim();
+    safeOn(btnConfirmNewNote, 'click', () => {
+      const title = inputNewNoteTitle ? inputNewNoteTitle.value.trim() : '';
       if (!title) return;
-      modalNewNote.classList.add('hidden');
+      if (modalNewNote) modalNewNote.classList.add('hidden');
       createNewNote(title);
     });
 
-    inputNewNoteTitle.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') btnConfirmNewNote.click();
+    safeOn(inputNewNoteTitle, 'keydown', (e) => {
+      if (e.key === 'Enter' && btnConfirmNewNote) btnConfirmNewNote.click();
     });
 
     // Modal Duplicar Mês
     function openModalDuplicate() {
       closeDrawer();
       const active = getActiveNote();
-      inputDupTitle.value = active ? 'Cópia ' + active.title : '';
-      modalDuplicate.classList.remove('hidden');
-      setTimeout(() => inputDupTitle.focus(), 80);
+      if (inputDupTitle) inputDupTitle.value = active ? 'Cópia ' + active.title : '';
+      if (modalDuplicate) modalDuplicate.classList.remove('hidden');
+      setTimeout(() => {
+        if (inputDupTitle) inputDupTitle.focus();
+      }, 80);
     }
 
-    btnCancelDup.addEventListener('click', () => {
-      modalDuplicate.classList.add('hidden');
+    safeOn(btnCancelDup, 'click', () => {
+      if (modalDuplicate) modalDuplicate.classList.add('hidden');
     });
 
-    btnConfirmDup.addEventListener('click', () => {
-      const title = inputDupTitle.value.trim();
+    safeOn(btnConfirmDup, 'click', () => {
+      const title = inputDupTitle ? inputDupTitle.value.trim() : '';
       const mode = document.querySelector('input[name="dupMode"]:checked')?.value || 'keepHeadersOnly';
-      modalDuplicate.classList.add('hidden');
+      if (modalDuplicate) modalDuplicate.classList.add('hidden');
       duplicateCurrentNote(title, mode);
     });
 
-    inputDupTitle.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') btnConfirmDup.click();
+    safeOn(inputDupTitle, 'keydown', (e) => {
+      if (e.key === 'Enter' && btnConfirmDup) btnConfirmDup.click();
     });
   }
 

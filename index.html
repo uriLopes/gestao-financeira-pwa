@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2.2">
 </head>
 <body>
   <div id="app" class="app-container">
@@ -116,13 +116,16 @@
 
     <!-- Barra de Resumo Fixa (Rodapé) -->
     <footer class="bottom-summary-bar">
-      <div id="summaryContent" class="summary-content">
+      <div id="summaryContent" class="summary-content" role="button" tabindex="0" title="Toque para alternar visão">
         <!-- Renderizado dinamicamente -->
         <div class="summary-item">
           <span class="summary-label">Total</span>
           <span id="sumTotal" class="summary-value">R$ 0,00</span>
         </div>
       </div>
+      <button id="btnFooterAddSection" class="footer-action-btn" title="Criar Nova Seção (//)">
+        <span class="footer-btn-icon">+</span> Seção
+      </button>
     </footer>
 
     <!-- Menu Lateral (Drawer) -->
@@ -275,6 +278,6 @@
 
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2.2"></script>
 </body>
 </html>
