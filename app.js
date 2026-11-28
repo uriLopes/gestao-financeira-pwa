@@ -73,7 +73,6 @@
   const fileInputBackup = document.getElementById('fileInputBackup');
 
   // Top quick dropdown
-  const noteSelectorBtn = document.getElementById('noteSelectorBtn');
   const btnMore = document.getElementById('btnMore');
   const quickMenuDropdown = document.getElementById('quickMenuDropdown');
   const qmenuNewNote = document.getElementById('qmenuNewNote');
@@ -750,7 +749,6 @@
     safeOn(btnMenu, 'click', openDrawer);
     safeOn(btnCloseDrawer, 'click', closeDrawer);
     safeOn(drawerOverlay, 'click', closeDrawer);
-    safeOn(noteSelectorBtn, 'click', openDrawer);
 
     safeOn(btnMore, 'click', (e) => {
       e.stopPropagation();

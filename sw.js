@@ -1,5 +1,5 @@
 // sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'financas-notes-v3';
+const CACHE_NAME = 'financas-notes-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -89,32 +89,22 @@ html, body {
   transform: scale(0.95);
 }
 
-.note-selector {
+.top-left {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.note-selector:active {
-  background-color: var(--bg-surface-elevated);
-  border-color: var(--accent-blue);
+  gap: 10px;
+  min-width: 0;
 }
 
 .note-title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16.5px;
+  font-weight: 700;
   color: var(--text-main);
-  letter-spacing: -0.2px;
-}
-
-.chevron-icon {
-  color: var(--text-dim);
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
 }
 
 .top-actions {
