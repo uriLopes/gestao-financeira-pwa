@@ -462,23 +462,15 @@ html, body {
 .drawer-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 
-.brand-logo {
-  width: 40px;
-  height: 24px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid rgba(16, 185, 129, 0.45);
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+.brand-wordmark {
+  height: 28px;
+  width: auto;
+  max-width: 130px;
+  object-fit: contain;
   display: block;
-}
-
-.drawer-brand h2 {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-main);
+  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
 }
 
 .drawer-content {
