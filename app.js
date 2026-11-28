@@ -90,6 +90,24 @@
   const btnCancelDup = document.getElementById('btnCancelDup');
   const btnConfirmDup = document.getElementById('btnConfirmDup');
 
+  // Auth & Cloud Elements (Google / Firebase)
+  const authLoggedOut = document.getElementById('authLoggedOut');
+  const authLoggedIn = document.getElementById('authLoggedIn');
+  const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
+  const btnSignOut = document.getElementById('btnSignOut');
+  const userAvatar = document.getElementById('userAvatar');
+  const userName = document.getElementById('userName');
+  const userEmail = document.getElementById('userEmail');
+  const syncDot = document.getElementById('syncDot');
+  const syncText = document.getElementById('syncText');
+  const authOfflineText = document.getElementById('authOfflineText');
+
+  // Modal Firebase Setup
+  const modalFirebaseSetup = document.getElementById('modalFirebaseSetup');
+  const inputFirebaseConfig = document.getElementById('inputFirebaseConfig');
+  const btnCancelFirebaseSetup = document.getElementById('btnCancelFirebaseSetup');
+  const btnSaveFirebaseSetup = document.getElementById('btnSaveFirebaseSetup');
+
   // Toast
   const toast = document.getElementById('toast');
 
@@ -467,12 +485,308 @@
     currentNoteId = found ? found.id : notes[0].id;
   }
 
-  function saveNotesToStorage() {
+  function saveNotesToStorageLocalOnly() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
     } catch (e) {
       console.error('Erro ao salvar notas no localStorage:', e);
     }
+  }
+
+  function saveNotesToStorage() {
+    saveNotesToStorageLocalOnly();
+    syncNotesToCloudDebounced();
+  }
+
+  // --- Serviço de Nuvem e Autenticação (Firebase Google Auth + Firestore) ---
+  let currentUser = null;
+  let isFirebaseReady = false;
+  let firestoreDb = null;
+  let cloudSyncUnsubscribe = null;
+  let cloudSaveTimer = null;
+  let lastLocalSaveTime = 0;
+
+  function getStoredFirebaseConfig() {
+    try {
+      const stored = localStorage.getItem('capri_firebase_config');
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch (e) {}
+    return window.FIREBASE_CONFIG || null;
+  }
+
+  function isConfigValid(cfg) {
+    return (
+      cfg &&
+      cfg.apiKey &&
+      typeof cfg.apiKey === 'string' &&
+      !cfg.apiKey.includes('SUA_API_KEY') &&
+      !cfg.apiKey.includes('EXEMPLO') &&
+      cfg.projectId &&
+      !cfg.projectId.includes('seu-projeto')
+    );
+  }
+
+  function initFirebase() {
+    if (typeof firebase === 'undefined') {
+      console.log('[Capri Cloud] Firebase SDK aguardando inicialização.');
+      return;
+    }
+
+    const cfg = getStoredFirebaseConfig();
+    if (!isConfigValid(cfg)) {
+      updateAuthUI(null);
+      return;
+    }
+
+    try {
+      if (!firebase.apps || !firebase.apps.length) {
+        firebase.initializeApp(cfg);
+      }
+
+      firestoreDb = firebase.firestore();
+      firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+      firebase.auth().onAuthStateChanged((user) => {
+        handleAuthStateChanged(user);
+      });
+
+      isFirebaseReady = true;
+      console.log('[Capri Cloud] Firebase conectado com sucesso!');
+    } catch (err) {
+      console.warn('[Capri Cloud] Falha ao inicializar Firebase:', err);
+    }
+  }
+
+  function handleAuthStateChanged(user) {
+    currentUser = user;
+    updateAuthUI(user);
+
+    if (user) {
+      startCloudSync(user);
+      showToast(`Conectado como ${user.displayName || user.email}!`);
+    } else {
+      stopCloudSync();
+    }
+  }
+
+  function updateAuthUI(user) {
+    if (user) {
+      if (authLoggedOut) authLoggedOut.classList.add('hidden');
+      if (authLoggedIn) authLoggedIn.classList.remove('hidden');
+      if (userAvatar) userAvatar.src = user.photoURL || 'assets/icon-192.png';
+      if (userName) userName.textContent = user.displayName || 'Usuário Google';
+      if (userEmail) userEmail.textContent = user.email || '';
+      setSyncStatus('synced', 'Sincronizado na nuvem');
+    } else {
+      if (authLoggedIn) authLoggedIn.classList.add('hidden');
+      if (authLoggedOut) authLoggedOut.classList.remove('hidden');
+      if (authOfflineText) {
+        const cfg = getStoredFirebaseConfig();
+        authOfflineText.textContent = isConfigValid(cfg) ? 'Modo local (desconectado)' : 'Modo local (off-line)';
+      }
+    }
+  }
+
+  function setSyncStatus(state, text) {
+    if (syncDot) {
+      syncDot.className = `sync-dot ${state}`;
+    }
+    if (syncText) {
+      syncText.textContent = text;
+    }
+  }
+
+  function startCloudSync(user) {
+    if (!firestoreDb || !user) return;
+
+    if (cloudSyncUnsubscribe) {
+      cloudSyncUnsubscribe();
+    }
+
+    setSyncStatus('syncing', 'Conectando à nuvem...');
+
+    const userDocRef = firestoreDb.collection('capri_users').doc(user.uid);
+
+    cloudSyncUnsubscribe = userDocRef.onSnapshot(
+      (doc) => {
+        if (doc.exists) {
+          const data = doc.data();
+          if (data && Array.isArray(data.notes) && data.notes.length > 0) {
+            if (!data.updatedAt || data.updatedAt > lastLocalSaveTime) {
+              notes = data.notes;
+              saveNotesToStorageLocalOnly();
+              const found = notes.find((n) => n.id === currentNoteId);
+              currentNoteId = found ? found.id : notes[0].id;
+              const active = getActiveNote();
+              if (active) {
+                currentNoteTitle.textContent = active.title;
+                editor.value = active.content;
+                const parsed = processDocument(active.content, 0, 0);
+                updateUI(parsed);
+              }
+              renderDrawerNotesList();
+            }
+          }
+        } else {
+          uploadNotesToCloudDirect(userDocRef);
+        }
+        setSyncStatus('synced', 'Sincronizado na nuvem');
+      },
+      (err) => {
+        console.warn('[Capri Cloud] Erro no listener Firestore:', err);
+        setSyncStatus('offline', 'Modo off-line');
+      }
+    );
+  }
+
+  function stopCloudSync() {
+    if (cloudSyncUnsubscribe) {
+      cloudSyncUnsubscribe();
+      cloudSyncUnsubscribe = null;
+    }
+  }
+
+  function uploadNotesToCloudDirect(docRef) {
+    if (!docRef || !notes) return;
+    docRef
+      .set(
+        {
+          notes: notes,
+          updatedAt: Date.now(),
+          userEmail: currentUser ? currentUser.email : '',
+          userName: currentUser ? currentUser.displayName : ''
+        },
+        { merge: true }
+      )
+      .catch((err) => {
+        console.warn('[Capri Cloud] Falha ao enviar notas iniciais:', err);
+      });
+  }
+
+  function syncNotesToCloudDebounced() {
+    if (!currentUser || !firestoreDb) return;
+
+    setSyncStatus('syncing', 'Sincronizando...');
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(() => {
+      const docRef = firestoreDb.collection('capri_users').doc(currentUser.uid);
+      const now = Date.now();
+      lastLocalSaveTime = now;
+      docRef
+        .set(
+          {
+            notes: notes,
+            updatedAt: now,
+            userEmail: currentUser.email || '',
+            userName: currentUser.displayName || ''
+          },
+          { merge: true }
+        )
+        .then(() => {
+          setSyncStatus('synced', 'Sincronizado na nuvem');
+        })
+        .catch((err) => {
+          console.warn('[Capri Cloud] Erro ao sincronizar notas:', err);
+          setSyncStatus('offline', 'Off-line (salvo local)');
+        });
+    }, 600);
+  }
+
+  function handleGoogleSignIn() {
+    const cfg = getStoredFirebaseConfig();
+    if (!isConfigValid(cfg)) {
+      openModalFirebaseSetup();
+      return;
+    }
+
+    if (!isFirebaseReady) {
+      initFirebase();
+    }
+
+    if (typeof firebase === 'undefined' || !firebase.auth) {
+      showToast('Firebase indisponível no momento.');
+      return;
+    }
+
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    firebase
+      .auth()
+      .signInWithPopup(provider)
+      .catch((err) => {
+        console.warn('Popup falhou ou bloqueado, tentando redirect:', err);
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+          firebase
+            .auth()
+            .signInWithRedirect(provider)
+            .catch((e) => {
+              alert('Não foi possível autenticar com o Google: ' + e.message);
+            });
+        } else if (err.code !== 'auth/popup-closed-by-user') {
+          alert('Erro ao entrar com Google: ' + err.message);
+        }
+      });
+  }
+
+  function handleSignOut() {
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+      firebase
+        .auth()
+        .signOut()
+        .then(() => {
+          showToast('Desconectado. Suas notas continuam salvas no dispositivo.');
+        });
+    }
+  }
+
+  function openModalFirebaseSetup() {
+    closeDrawer();
+    if (inputFirebaseConfig) {
+      const stored = localStorage.getItem('capri_firebase_config');
+      inputFirebaseConfig.value = stored || '';
+    }
+    if (modalFirebaseSetup) {
+      modalFirebaseSetup.classList.remove('hidden');
+    }
+  }
+
+  function handleSaveFirebaseSetup() {
+    const raw = inputFirebaseConfig.value.trim();
+    if (!raw) {
+      alert('Por favor, informe suas credenciais do Firebase.');
+      return;
+    }
+
+    let parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (e) {
+      const apiKey = (raw.match(/apiKey:\s*["']([^"']+)["']/) || [])[1];
+      const authDomain = (raw.match(/authDomain:\s*["']([^"']+)["']/) || [])[1];
+      const projectId = (raw.match(/projectId:\s*["']([^"']+)["']/) || [])[1];
+      const storageBucket = (raw.match(/storageBucket:\s*["']([^"']+)["']/) || [])[1];
+      const appId = (raw.match(/appId:\s*["']([^"']+)["']/) || [])[1];
+
+      if (apiKey && projectId) {
+        parsed = { apiKey, authDomain, projectId, storageBucket, appId };
+      }
+    }
+
+    if (!parsed || !parsed.apiKey) {
+      alert('Formato inválido. Copie o objeto firebaseConfig do Console do Firebase.');
+      return;
+    }
+
+    localStorage.setItem('capri_firebase_config', JSON.stringify(parsed));
+    if (modalFirebaseSetup) modalFirebaseSetup.classList.add('hidden');
+    showToast('Configuração salva! Conectando...');
+    initFirebase();
+    setTimeout(() => {
+      handleGoogleSignIn();
+    }, 400);
   }
 
   let saveDebounceTimer = null;
@@ -864,6 +1178,16 @@
     safeOn(inputDupTitle, 'keydown', (e) => {
       if (e.key === 'Enter' && btnConfirmDup) btnConfirmDup.click();
     });
+
+    // Autenticação Google & Nuvem (Firebase)
+    safeOn(btnGoogleSignIn, 'click', handleGoogleSignIn);
+    safeOn(btnSignOut, 'click', handleSignOut);
+
+    // Modal Firebase Setup
+    safeOn(btnCancelFirebaseSetup, 'click', () => {
+      if (modalFirebaseSetup) modalFirebaseSetup.classList.add('hidden');
+    });
+    safeOn(btnSaveFirebaseSetup, 'click', handleSaveFirebaseSetup);
   }
 
   // --- Registro do Service Worker (PWA 100% Off-line) ---
@@ -892,6 +1216,9 @@
 
     // Ativa a nota atual
     switchNote(currentNoteId);
+
+    // Inicializa Firebase se configurado
+    initFirebase();
   }
 
   // Start

@@ -1,10 +1,11 @@
 // sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'financas-notes-v9';
+const CACHE_NAME = 'financas-notes-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './firebase-config.js',
   './manifest.json',
   './assets/capri-brand.png',
   './assets/icon-192.png',
