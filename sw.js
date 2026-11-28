@@ -1,5 +1,5 @@
 // sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'financas-notes-v8';
+const CACHE_NAME = 'financas-notes-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,7 +8,9 @@ const ASSETS_TO_CACHE = [
   './manifest.json',
   './assets/capri-brand.png',
   './assets/icon-192.png',
-  './assets/icon-512.png'
+  './assets/icon-512.png',
+  './assets/apple-touch-icon.png',
+  './assets/favicon.png'
 ];
 
 self.addEventListener('install', (event) => {
