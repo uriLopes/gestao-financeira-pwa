@@ -81,6 +81,7 @@
   const btnKimiGoogleAuth = document.getElementById('btnKimiGoogleAuth');
   const modalGoogleConnect = document.getElementById('modalGoogleConnect');
   const inputGoogleEmail = document.getElementById('inputGoogleEmail');
+  const inputGooglePin = document.getElementById('inputGooglePin');
   const googleAuthError = document.getElementById('googleAuthError');
   const btnCancelGoogleModal = document.getElementById('btnCancelGoogleModal');
   const btnConfirmGoogleModal = document.getElementById('btnConfirmGoogleModal');
@@ -546,11 +547,12 @@
     closeDrawer();
     if (modalGoogleConnect) {
       modalGoogleConnect.classList.remove('hidden');
-      if (inputGoogleEmail) {
-        inputGoogleEmail.value = '';
-        setTimeout(() => inputGoogleEmail.focus(), 80);
-      }
+      if (inputGoogleEmail) inputGoogleEmail.value = '';
+      if (inputGooglePin) inputGooglePin.value = '';
       if (googleAuthError) googleAuthError.classList.add('hidden');
+      setTimeout(() => {
+        if (inputGoogleEmail) inputGoogleEmail.focus();
+      }, 80);
     }
   }
 
@@ -560,6 +562,8 @@
 
   async function handleGoogleConnectSubmit() {
     const email = inputGoogleEmail ? inputGoogleEmail.value.trim() : '';
+    const pin = inputGooglePin ? inputGooglePin.value.trim() : '';
+
     if (!email || !email.includes('@')) {
       if (googleAuthError) {
         googleAuthError.textContent = 'Informe um e-mail válido.';
@@ -568,21 +572,29 @@
       return;
     }
 
+    if (!pin || pin.length < 4) {
+      if (googleAuthError) {
+        googleAuthError.textContent = 'Digite seu PIN de 4 números.';
+        googleAuthError.classList.remove('hidden');
+      }
+      return;
+    }
+
     if (btnConfirmGoogleModal) {
       btnConfirmGoogleModal.disabled = true;
-      btnConfirmGoogleModal.textContent = 'Conectando...';
+      btnConfirmGoogleModal.textContent = 'Entrando...';
     }
 
     try {
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, pin })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
         if (googleAuthError) {
-          googleAuthError.textContent = data.error || 'Erro ao conectar com Google.';
+          googleAuthError.textContent = data.error || 'Erro ao entrar.';
           googleAuthError.classList.remove('hidden');
         }
         return;
@@ -591,7 +603,7 @@
       saveAuthSession({ email: data.email, token: data.token, provider: 'google' });
       updateAuthUI(authSession);
       closeGoogleModal();
-      showToast(data.message || 'Conectado via Google!');
+      showToast(data.message || 'Conectado com sucesso!');
 
       await fetchCloudNotesOnLogin();
     } catch (err) {
@@ -602,7 +614,7 @@
     } finally {
       if (btnConfirmGoogleModal) {
         btnConfirmGoogleModal.disabled = false;
-        btnConfirmGoogleModal.textContent = 'Conectar';
+        btnConfirmGoogleModal.textContent = 'Entrar';
       }
     }
   }
@@ -1086,6 +1098,15 @@
     safeOn(btnCancelGoogleModal, 'click', closeGoogleModal);
     safeOn(btnConfirmGoogleModal, 'click', handleGoogleConnectSubmit);
     safeOn(inputGoogleEmail, 'keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (inputGooglePin && !inputGooglePin.value) {
+          inputGooglePin.focus();
+        } else {
+          handleGoogleConnectSubmit();
+        }
+      }
+    });
+    safeOn(inputGooglePin, 'keydown', (e) => {
       if (e.key === 'Enter') handleGoogleConnectSubmit();
     });
     safeOn(btnManualSync, 'click', () => {

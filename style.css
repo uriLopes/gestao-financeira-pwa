@@ -485,11 +485,10 @@ html, body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  background-color: #000000;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  padding: 16px 12px 14px;
-  gap: 12px;
+  background-color: transparent;
+  border: none;
+  padding: 6px 4px 10px;
+  gap: 16px;
 }
 
 .kimi-art-wrap {
@@ -497,23 +496,18 @@ html, body {
   display: flex;
   justify-content: center;
   align-items: center;
+  background: transparent;
 }
 
 .kimi-globe-img {
-  width: 130px;
+  width: 135px;
   height: auto;
-  max-height: 110px;
+  max-height: 115px;
   object-fit: contain;
-  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.12));
-}
-
-.kimi-brand-title {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #d1d5db;
-  text-transform: uppercase;
-  margin-top: -4px;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.8) 65%, rgba(0, 0, 0, 0.2) 88%, transparent 100%);
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0.8) 65%, rgba(0, 0, 0, 0.2) 88%, transparent 100%);
+  filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.08));
 }
 
 .kimi-google-btn {

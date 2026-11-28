@@ -112,15 +112,21 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, app: 'Capri', timestamp: Date.now() });
     }
 
-    // 2. Autenticação Google (Continuar com o Google)
+    // 2. Autenticação Google + PIN (Entrar com o Google)
     if (pathname === '/api/auth/google' && req.method === 'POST') {
       try {
-        const { email } = await parseBody(req);
+        const { email, pin } = await parseBody(req);
         if (!email || typeof email !== 'string' || !email.includes('@')) {
-          return sendJson(res, 400, { ok: false, error: 'Digite um e-mail do Google válido.' });
+          return sendJson(res, 400, { ok: false, error: 'Digite um e-mail válido.' });
+        }
+        if (!pin || String(pin).trim().length < 4) {
+          return sendJson(res, 400, { ok: false, error: 'O PIN deve ter no mínimo 4 números.' });
         }
 
         const normalizedEmail = email.toLowerCase().trim();
+        const pinString = String(pin).trim();
+        const computedHash = hashPin(normalizedEmail, pinString);
+
         const users = loadUsers();
         let isNew = false;
         const token = crypto.randomBytes(32).toString('hex');
@@ -129,11 +135,17 @@ const server = http.createServer(async (req, res) => {
           isNew = true;
           users[normalizedEmail] = {
             provider: 'google',
+            pinHash: computedHash,
             token,
             createdAt: Date.now(),
             lastLoginAt: Date.now()
           };
         } else {
+          // Se o usuário já cadastrou PIN, valida o PIN
+          if (users[normalizedEmail].pinHash && users[normalizedEmail].pinHash !== computedHash) {
+            return sendJson(res, 401, { ok: false, error: 'PIN incorreto. Verifique os 4 números digitados.' });
+          }
+          users[normalizedEmail].pinHash = computedHash;
           users[normalizedEmail].token = token;
           users[normalizedEmail].lastLoginAt = Date.now();
         }
@@ -144,7 +156,7 @@ const server = http.createServer(async (req, res) => {
           isNew,
           token,
           email: normalizedEmail,
-          message: isNew ? 'Conta Capri conectada via Google!' : 'Login realizado com sucesso!'
+          message: isNew ? 'Conta criada e conectada com sucesso!' : 'Login realizado com sucesso!'
         });
       } catch (err) {
         return sendJson(res, 500, { ok: false, error: err.message || 'Erro no servidor' });
