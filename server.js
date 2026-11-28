@@ -112,7 +112,46 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, app: 'Capri', timestamp: Date.now() });
     }
 
-    // 2. Autenticação (Login ou Criação automática via Email + PIN)
+    // 2. Autenticação Google (Continuar com o Google)
+    if (pathname === '/api/auth/google' && req.method === 'POST') {
+      try {
+        const { email } = await parseBody(req);
+        if (!email || typeof email !== 'string' || !email.includes('@')) {
+          return sendJson(res, 400, { ok: false, error: 'Digite um e-mail do Google válido.' });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const users = loadUsers();
+        let isNew = false;
+        const token = crypto.randomBytes(32).toString('hex');
+
+        if (!users[normalizedEmail]) {
+          isNew = true;
+          users[normalizedEmail] = {
+            provider: 'google',
+            token,
+            createdAt: Date.now(),
+            lastLoginAt: Date.now()
+          };
+        } else {
+          users[normalizedEmail].token = token;
+          users[normalizedEmail].lastLoginAt = Date.now();
+        }
+        saveUsers(users);
+
+        return sendJson(res, 200, {
+          ok: true,
+          isNew,
+          token,
+          email: normalizedEmail,
+          message: isNew ? 'Conta Capri conectada via Google!' : 'Login realizado com sucesso!'
+        });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: err.message || 'Erro no servidor' });
+      }
+    }
+
+    // 3. Autenticação (Login ou Criação automática via Email + PIN)
     if (pathname === '/api/auth' && req.method === 'POST') {
       try {
         const { email, pin } = await parseBody(req);

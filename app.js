@@ -8,26 +8,11 @@
   const STORAGE_KEY = 'financas_notes_v1';
   const ACTIVE_NOTE_KEY = 'financas_active_note_id';
 
-  // Template inicial caso o usuário abra pela primeira vez
+  // Template inicial vazio caso o usuário abra pela primeira vez
   const DEFAULT_INITIAL_NOTE = {
     id: 'note_' + Date.now(),
     title: 'Nov. 2026',
-    content: `-> Recebido (R$: 5.350,00)
-• Salário Líquido: 5.000,00
-• Rendimentos CDB: 350,00
-
--> Gastos Essenciais (R$: 2.600,00)
-• Aluguel: 1.400,00
-• Supermercado: 850,00
-• Internet e Celular: 120,00
-• Conta de Luz: 230,00
-
--> Lazer e Estilo de Vida (R$: 225,00)
-• Restaurante fim de semana: 180,00
-• Cinema: 45,00
-
--> Reserva e Investimentos (R$: 1.000,00)
-• Aporte Tesouro Selic: 1.000,00`,
+    content: '',
     updatedAt: Date.now()
   };
 
@@ -90,14 +75,15 @@
   const btnCancelDup = document.getElementById('btnCancelDup');
   const btnConfirmDup = document.getElementById('btnConfirmDup');
 
-  // Auth & Cloud Elements (Capri Cloud: Email + PIN)
+  // Auth & Cloud Elements (Google / Capri Cloud estilo KIMI)
   const authLoggedOut = document.getElementById('authLoggedOut');
   const authLoggedIn = document.getElementById('authLoggedIn');
-  const formCapriAuth = document.getElementById('formCapriAuth');
-  const inputAuthEmail = document.getElementById('inputAuthEmail');
-  const inputAuthPin = document.getElementById('inputAuthPin');
-  const btnSubmitAuth = document.getElementById('btnSubmitAuth');
-  const authStatusMsg = document.getElementById('authStatusMsg');
+  const btnKimiGoogleAuth = document.getElementById('btnKimiGoogleAuth');
+  const modalGoogleConnect = document.getElementById('modalGoogleConnect');
+  const inputGoogleEmail = document.getElementById('inputGoogleEmail');
+  const googleAuthError = document.getElementById('googleAuthError');
+  const btnCancelGoogleModal = document.getElementById('btnCancelGoogleModal');
+  const btnConfirmGoogleModal = document.getElementById('btnConfirmGoogleModal');
   const userAvatarBadge = document.getElementById('userAvatarBadge');
   const userEmail = document.getElementById('userEmail');
   const syncDot = document.getElementById('syncDot');
@@ -476,6 +462,14 @@
     if (!Array.isArray(notes) || notes.length === 0) {
       notes = [DEFAULT_INITIAL_NOTE];
       saveNotesToStorage();
+    } else {
+      // Limpa qualquer resquício de anotações fictícias antigas na primeira nota
+      notes.forEach((n) => {
+        if (n.content && (n.content.includes('Rendimentos CDB') || n.content.includes('Salário Líquido') || n.content.includes('Recebido (R$: 5.350,00)'))) {
+          n.content = '';
+        }
+      });
+      saveNotesToStorageLocalOnly();
     }
 
     const savedActiveId = localStorage.getItem(ACTIVE_NOTE_KEY);
@@ -527,26 +521,16 @@
     }
   }
 
-  function showAuthMessage(msg, isError = false) {
-    if (!authStatusMsg) return;
-    authStatusMsg.textContent = msg;
-    authStatusMsg.className = `auth-msg ${isError ? 'error' : 'success'}`;
-    authStatusMsg.classList.remove('hidden');
-    setTimeout(() => {
-      if (authStatusMsg && !isError) authStatusMsg.classList.add('hidden');
-    }, 4000);
-  }
-
   function updateAuthUI(session) {
     if (session && session.token) {
       if (authLoggedOut) authLoggedOut.classList.add('hidden');
       if (authLoggedIn) authLoggedIn.classList.remove('hidden');
       if (userEmail) userEmail.textContent = session.email;
       if (userAvatarBadge) {
-        const initial = (session.email || 'C').charAt(0).toUpperCase();
+        const initial = (session.email || 'G').charAt(0).toUpperCase();
         userAvatarBadge.textContent = initial;
       }
-      setSyncStatus('synced', 'Sincronizado na nuvem');
+      setSyncStatus('synced', 'Sincronizado via Google');
     } else {
       if (authLoggedIn) authLoggedIn.classList.add('hidden');
       if (authLoggedOut) authLoggedOut.classList.remove('hidden');
@@ -556,55 +540,67 @@
     }
   }
 
-  async function handleAuthSubmit() {
-    const email = inputAuthEmail ? inputAuthEmail.value.trim() : '';
-    const pin = inputAuthPin ? inputAuthPin.value.trim() : '';
+  function openGoogleModal() {
+    closeDrawer();
+    if (modalGoogleConnect) {
+      modalGoogleConnect.classList.remove('hidden');
+      if (inputGoogleEmail) {
+        inputGoogleEmail.value = '';
+        setTimeout(() => inputGoogleEmail.focus(), 80);
+      }
+      if (googleAuthError) googleAuthError.classList.add('hidden');
+    }
+  }
 
+  function closeGoogleModal() {
+    if (modalGoogleConnect) modalGoogleConnect.classList.add('hidden');
+  }
+
+  async function handleGoogleConnectSubmit() {
+    const email = inputGoogleEmail ? inputGoogleEmail.value.trim() : '';
     if (!email || !email.includes('@')) {
-      showAuthMessage('Digite um e-mail válido.', true);
-      return;
-    }
-    if (!pin || pin.length < 4) {
-      showAuthMessage('O PIN deve ter no mínimo 4 números.', true);
+      if (googleAuthError) {
+        googleAuthError.textContent = 'Informe um e-mail válido.';
+        googleAuthError.classList.remove('hidden');
+      }
       return;
     }
 
-    if (btnSubmitAuth) {
-      btnSubmitAuth.disabled = true;
-      btnSubmitAuth.textContent = '...';
+    if (btnConfirmGoogleModal) {
+      btnConfirmGoogleModal.disabled = true;
+      btnConfirmGoogleModal.textContent = 'Conectando...';
     }
 
     try {
-      const res = await fetch('/api/auth', {
+      const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, pin })
+        body: JSON.stringify({ email })
       });
       const data = await res.json();
-
       if (!res.ok || !data.ok) {
-        showAuthMessage(data.error || 'Erro ao conectar. Tente novamente.', true);
-        if (btnSubmitAuth) {
-          btnSubmitAuth.disabled = false;
-          btnSubmitAuth.textContent = 'Entrar';
+        if (googleAuthError) {
+          googleAuthError.textContent = data.error || 'Erro ao conectar com Google.';
+          googleAuthError.classList.remove('hidden');
         }
         return;
       }
 
-      saveAuthSession({ email: data.email, token: data.token });
+      saveAuthSession({ email: data.email, token: data.token, provider: 'google' });
       updateAuthUI(authSession);
-      showToast(data.message || 'Conectado à nuvem Capri!');
+      closeGoogleModal();
+      showToast(data.message || 'Conectado via Google!');
 
-      // Sincroniza notas da nuvem ou envia locais se novas
       await fetchCloudNotesOnLogin();
-
-      if (inputAuthPin) inputAuthPin.value = '';
     } catch (err) {
-      showAuthMessage('Servidor inacessível no momento. Modo off-line ativo.', true);
+      if (googleAuthError) {
+        googleAuthError.textContent = 'Servidor indisponível no momento.';
+        googleAuthError.classList.remove('hidden');
+      }
     } finally {
-      if (btnSubmitAuth) {
-        btnSubmitAuth.disabled = false;
-        btnSubmitAuth.textContent = 'Entrar';
+      if (btnConfirmGoogleModal) {
+        btnConfirmGoogleModal.disabled = false;
+        btnConfirmGoogleModal.textContent = 'Conectar';
       }
     }
   }
@@ -1083,12 +1079,13 @@
       if (e.key === 'Enter' && btnConfirmDup) btnConfirmDup.click();
     });
 
-    // Autenticação E-mail + PIN & Nuvem Capri
-    safeOn(formCapriAuth, 'submit', (e) => {
-      e.preventDefault();
-      handleAuthSubmit();
+    // Autenticação Google (Estilo KIMI) & Nuvem Capri
+    safeOn(btnKimiGoogleAuth, 'click', openGoogleModal);
+    safeOn(btnCancelGoogleModal, 'click', closeGoogleModal);
+    safeOn(btnConfirmGoogleModal, 'click', handleGoogleConnectSubmit);
+    safeOn(inputGoogleEmail, 'keydown', (e) => {
+      if (e.key === 'Enter') handleGoogleConnectSubmit();
     });
-    safeOn(btnSubmitAuth, 'click', handleAuthSubmit);
     safeOn(btnManualSync, 'click', () => {
       pushNotesToCloud();
       showToast('Sincronizando notas...');
