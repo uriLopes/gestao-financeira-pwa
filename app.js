@@ -262,30 +262,32 @@
   function updateUI(parsedData) {
     const sum = parsedData.summary;
 
-    // Atualiza barra de rodapé
-    if (sum.hasRecebido) {
-      const saldoClass = sum.saldoLiquido >= 0 ? 'positive' : 'negative';
-      summaryContent.innerHTML = `
-        <div class="summary-item">
-          <span class="summary-label">Recebido</span>
-          <span class="summary-value income">R$ ${formatBRL(sum.totalRecebido)}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">Despesas</span>
-          <span class="summary-value expense">R$ ${formatBRL(sum.totalDespesas)}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">Saldo</span>
-          <span class="summary-value ${saldoClass}">R$ ${formatBRL(sum.saldoLiquido)}</span>
-        </div>
-      `;
-    } else {
-      summaryContent.innerHTML = `
-        <div class="summary-item">
-          <span class="summary-label">Total de Gastos</span>
-          <span class="summary-value expense">R$ ${formatBRL(sum.totalGeral)}</span>
-        </div>
-      `;
+    // Atualiza barra de rodapé (se existir)
+    if (summaryContent) {
+      if (sum.hasRecebido) {
+        const saldoClass = sum.saldoLiquido >= 0 ? 'positive' : 'negative';
+        summaryContent.innerHTML = `
+          <div class="summary-item">
+            <span class="summary-label">Recebido</span>
+            <span class="summary-value income">R$ ${formatBRL(sum.totalRecebido)}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Despesas</span>
+            <span class="summary-value expense">R$ ${formatBRL(sum.totalDespesas)}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Saldo</span>
+            <span class="summary-value ${saldoClass}">R$ ${formatBRL(sum.saldoLiquido)}</span>
+          </div>
+        `;
+      } else {
+        summaryContent.innerHTML = `
+          <div class="summary-item">
+            <span class="summary-label">Total de Gastos</span>
+            <span class="summary-value expense">R$ ${formatBRL(sum.totalGeral)}</span>
+          </div>
+        `;
+      }
     }
 
     // Atualiza Dashboard em Cards

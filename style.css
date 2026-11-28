@@ -148,7 +148,7 @@ html, body {
 .editor-textarea {
   width: 100%;
   height: 100%;
-  padding: 20px 20px;
+  padding: 20px 20px calc(48px + env(safe-area-inset-bottom, 0px));
   font-family: var(--font-mono);
   font-size: 16px;
   line-height: 1.7;
@@ -175,17 +175,9 @@ html, body {
   line-height: 1.6;
 }
 
-/* Fixed Bottom Summary Bar */
+/* Fixed Bottom Summary Bar (Removido por redundância) */
 .bottom-summary-bar {
-  height: var(--summary-height);
-  padding: 8px 16px;
-  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  background-color: var(--bg-oled);
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  z-index: 20;
+  display: none !important;
 }
 
 .summary-content {
