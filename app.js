@@ -20,13 +20,11 @@
   let notes = [];
   let currentNoteId = null;
   let isUpdatingFromParser = false; // Evita loop de eventos no input
-  let undoHistory = [];
   let currentView = 'editor'; // 'editor' | 'cards'
 
   // --- Elementos do DOM ---
   const editor = document.getElementById('editor');
   const currentNoteTitle = document.getElementById('currentNoteTitle');
-  const summaryContent = document.getElementById('summaryContent');
 
   // Visões
   const editorView = document.getElementById('editorView');
@@ -49,11 +47,6 @@
   const btnCloseDrawer = document.getElementById('btnCloseDrawer');
   const notesList = document.getElementById('notesList');
   const btnNewNoteDrawer = document.getElementById('btnNewNoteDrawer');
-  const btnDuplicateNote = document.getElementById('btnDuplicateNote');
-  const btnCopyClean = document.getElementById('btnCopyClean');
-  const btnClearCurrent = document.getElementById('btnClearCurrent');
-  const btnExportBackup = document.getElementById('btnExportBackup');
-  const btnImportBackup = document.getElementById('btnImportBackup');
   const fileInputBackup = document.getElementById('fileInputBackup');
 
   // Top quick dropdown
@@ -63,6 +56,7 @@
   const qmenuDuplicate = document.getElementById('qmenuDuplicate');
   const qmenuCopy = document.getElementById('qmenuCopy');
   const qmenuExport = document.getElementById('qmenuExport');
+  const qmenuImport = document.getElementById('qmenuImport');
 
   // Modais
   const modalNewNote = document.getElementById('modalNewNote');
@@ -87,9 +81,7 @@
   const btnConfirmGoogleModal = document.getElementById('btnConfirmGoogleModal');
   const userAvatarBadge = document.getElementById('userAvatarBadge');
   const userEmail = document.getElementById('userEmail');
-  const syncDot = document.getElementById('syncDot');
   const syncText = document.getElementById('syncText');
-  const authOfflineText = document.getElementById('authOfflineText');
   const btnManualSync = document.getElementById('btnManualSync');
   const btnSignOut = document.getElementById('btnSignOut');
 
@@ -261,36 +253,6 @@
   // --- Atualização da Interface e Sumário ---
 
   function updateUI(parsedData) {
-    const sum = parsedData.summary;
-
-    // Atualiza barra de rodapé (se existir)
-    if (summaryContent) {
-      if (sum.hasRecebido) {
-        const saldoClass = sum.saldoLiquido >= 0 ? 'positive' : 'negative';
-        summaryContent.innerHTML = `
-          <div class="summary-item">
-            <span class="summary-label">Recebido</span>
-            <span class="summary-value income">R$ ${formatBRL(sum.totalRecebido)}</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">Despesas</span>
-            <span class="summary-value expense">R$ ${formatBRL(sum.totalDespesas)}</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">Saldo</span>
-            <span class="summary-value ${saldoClass}">R$ ${formatBRL(sum.saldoLiquido)}</span>
-          </div>
-        `;
-      } else {
-        summaryContent.innerHTML = `
-          <div class="summary-item">
-            <span class="summary-label">Total de Gastos</span>
-            <span class="summary-value expense">R$ ${formatBRL(sum.totalGeral)}</span>
-          </div>
-        `;
-      }
-    }
-
     // Atualiza Dashboard em Cards
     updateCardsView(parsedData);
   }
@@ -516,9 +478,6 @@
   }
 
   function setSyncStatus(state, text) {
-    if (syncDot) {
-      syncDot.className = `sync-dot ${state}`;
-    }
     if (syncText) {
       syncText.textContent = text;
     }
@@ -537,9 +496,6 @@
     } else {
       if (authLoggedIn) authLoggedIn.classList.add('hidden');
       if (authLoggedOut) authLoggedOut.classList.remove('hidden');
-      if (authOfflineText) {
-        authOfflineText.textContent = 'Modo local (off-line)';
-      }
     }
   }
 
@@ -989,11 +945,6 @@
       }
     });
 
-    // Clique no Resumo do Rodapé (alterna para Cards Dashboard)
-    safeOn(summaryContent, 'click', () => {
-      toggleView();
-    });
-
     // Ações Rápidas do Topo Dropdown
     safeOn(qmenuNewNote, 'click', () => {
       closeQuickMenu();
@@ -1015,26 +966,14 @@
       exportBackupJSON();
     });
 
-    // Ações do Drawer
-    safeOn(btnNewNoteDrawer, 'click', openModalNewNote);
-    safeOn(btnDuplicateNote, 'click', openModalDuplicate);
-    safeOn(btnCopyClean, 'click', copyCleanText);
-
-    safeOn(btnClearCurrent, 'click', () => {
-      if (confirm('Deseja limpar todos os lançamentos desta nota? Os cabeçalhos das seções serão mantidos.')) {
-        const lines = editor.value.split('\n');
-        const preserved = lines.filter((l) => l.startsWith('->'));
-        editor.value = preserved.join('\n\n• ');
-        handleEditorInput();
-        closeDrawer();
-        showToast('Lançamentos limpos.');
-      }
-    });
-
-    safeOn(btnExportBackup, 'click', exportBackupJSON);
-    safeOn(btnImportBackup, 'click', () => {
+    safeOn(qmenuImport, 'click', () => {
+      closeQuickMenu();
       if (fileInputBackup) fileInputBackup.click();
     });
+
+    // Ações do Drawer
+    safeOn(btnNewNoteDrawer, 'click', openModalNewNote);
+
     safeOn(fileInputBackup, 'change', (e) => {
       if (e.target.files && e.target.files[0]) {
         importBackupJSON(e.target.files[0]);
