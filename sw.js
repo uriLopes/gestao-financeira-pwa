@@ -1,5 +1,5 @@
 // sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'capri-v22';
+const CACHE_NAME = 'capri-v23';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

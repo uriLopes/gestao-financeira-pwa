@@ -6,7 +6,7 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = __dirname;
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || process.env.CAPRI_DATA_DIR || path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const NOTES_DIR = path.join(DATA_DIR, 'notes');
 
@@ -47,12 +47,25 @@ function getUserFile(email) {
   return path.join(NOTES_DIR, `${safeId}.json`);
 }
 
+function addUserToken(userRecord, token) {
+  const tokens = Array.isArray(userRecord.tokens) ? userRecord.tokens.slice() : [];
+  if (userRecord.token && !tokens.includes(userRecord.token)) {
+    tokens.push(userRecord.token);
+  }
+  if (!tokens.includes(token)) {
+    tokens.push(token);
+  }
+  userRecord.tokens = tokens.slice(-25);
+  userRecord.token = token;
+}
+
 function getUserByToken(token) {
   if (!token) return null;
   const users = loadUsers();
   for (const email in users) {
-    if (users[email].token === token) {
-      return { email, ...users[email] };
+    const u = users[email];
+    if (u.token === token || (Array.isArray(u.tokens) && u.tokens.includes(token))) {
+      return { email, ...u };
     }
   }
   return null;
@@ -112,8 +125,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, app: 'Capri', timestamp: Date.now() });
     }
 
-    // 2. Autenticação Google + PIN (Entrar com o Google)
-    if (pathname === '/api/auth/google' && req.method === 'POST') {
+    // 2. Autenticação Google + PIN ou Email + PIN (multi-dispositivo)
+    if ((pathname === '/api/auth/google' || pathname === '/api/auth') && req.method === 'POST') {
       try {
         const { email, pin, username, avatar } = await parseBody(req);
         if (!email || typeof email !== 'string' || !email.includes('@')) {
@@ -137,18 +150,18 @@ const server = http.createServer(async (req, res) => {
             provider: 'google',
             pinHash: computedHash,
             token,
+            tokens: [token],
             username: (username || normalizedEmail.split('@')[0]).trim().slice(0, 30),
-            avatar: avatar || '👤',
+            avatar: avatar || 'assets/avatars/avatar-1.jpg',
             createdAt: Date.now(),
             lastLoginAt: Date.now()
           };
         } else {
-          // Se o usuário já cadastrou PIN, valida o PIN
           if (users[normalizedEmail].pinHash && users[normalizedEmail].pinHash !== computedHash) {
             return sendJson(res, 401, { ok: false, error: 'PIN incorreto. Verifique os 4 números digitados.' });
           }
           users[normalizedEmail].pinHash = computedHash;
-          users[normalizedEmail].token = token;
+          addUserToken(users[normalizedEmail], token);
           users[normalizedEmail].lastLoginAt = Date.now();
           if (username) users[normalizedEmail].username = username.trim().slice(0, 30);
           if (avatar) users[normalizedEmail].avatar = avatar;
@@ -161,67 +174,8 @@ const server = http.createServer(async (req, res) => {
           token,
           email: normalizedEmail,
           username: users[normalizedEmail].username || normalizedEmail.split('@')[0],
-          avatar: users[normalizedEmail].avatar || '👤',
+          avatar: users[normalizedEmail].avatar || 'assets/avatars/avatar-1.jpg',
           message: isNew ? 'Conta criada e conectada com sucesso!' : 'Login realizado com sucesso!'
-        });
-      } catch (err) {
-        return sendJson(res, 500, { ok: false, error: err.message || 'Erro no servidor' });
-      }
-    }
-
-    // 3. Autenticação (Login ou Criação automática via Email + PIN)
-    if (pathname === '/api/auth' && req.method === 'POST') {
-      try {
-        const { email, pin, username, avatar } = await parseBody(req);
-        if (!email || typeof email !== 'string' || !email.includes('@')) {
-          return sendJson(res, 400, { ok: false, error: 'Digite um e-mail válido.' });
-        }
-        if (!pin || String(pin).trim().length < 4) {
-          return sendJson(res, 400, { ok: false, error: 'O PIN deve ter no mínimo 4 números.' });
-        }
-
-        const normalizedEmail = email.toLowerCase().trim();
-        const pinString = String(pin).trim();
-        const computedHash = hashPin(normalizedEmail, pinString);
-
-        const users = loadUsers();
-        let isNew = false;
-        let token = '';
-
-        if (!users[normalizedEmail]) {
-          // Novo usuário: cadastra na hora
-          isNew = true;
-          token = crypto.randomBytes(32).toString('hex');
-          users[normalizedEmail] = {
-            pinHash: computedHash,
-            token,
-            username: (username || normalizedEmail.split('@')[0]).trim().slice(0, 30),
-            avatar: avatar || '👤',
-            createdAt: Date.now(),
-            lastLoginAt: Date.now()
-          };
-          saveUsers(users);
-        } else {
-          // Usuário existente: verifica hash do PIN
-          if (users[normalizedEmail].pinHash !== computedHash) {
-            return sendJson(res, 401, { ok: false, error: 'PIN incorreto para este e-mail. Verifique os números.' });
-          }
-          token = crypto.randomBytes(32).toString('hex');
-          users[normalizedEmail].token = token;
-          users[normalizedEmail].lastLoginAt = Date.now();
-          if (username) users[normalizedEmail].username = username.trim().slice(0, 30);
-          if (avatar) users[normalizedEmail].avatar = avatar;
-          saveUsers(users);
-        }
-
-        return sendJson(res, 200, {
-          ok: true,
-          isNew,
-          token,
-          email: normalizedEmail,
-          username: users[normalizedEmail].username || normalizedEmail.split('@')[0],
-          avatar: users[normalizedEmail].avatar || '👤',
-          message: isNew ? 'Conta criada com sucesso!' : 'Login realizado com sucesso!'
         });
       } catch (err) {
         return sendJson(res, 500, { ok: false, error: err.message || 'Erro no servidor' });

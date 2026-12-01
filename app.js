@@ -485,8 +485,22 @@
 
   // --- Serviço de Nuvem e Autenticação (Capri Cloud: Email + PIN) ---
   const AUTH_STORAGE_KEY = 'capri_auth_session';
+  const PROD_API_ORIGIN = 'https://capri-app-production.up.railway.app';
+  const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? PROD_API_ORIGIN
+    : '';
   let authSession = null;
   let cloudSaveTimer = null;
+  let lastCloudUpdatedAt = 0;
+  let isPushingCloud = false;
+  let isFetchingCloud = false;
+
+  function setSyncStatus(state, text) {
+    // Mantida para compatibilidade de logs/estado sem depender de elemento removido do drawer
+    if (state === 'offline') {
+      console.warn('[Capri Sync]', text);
+    }
+  }
 
   function getStoredAuthSession() {
     try {
@@ -650,7 +664,7 @@
     }
 
     try {
-      const res = await fetch('/api/auth/google', {
+      const res = await fetch(`${API_BASE}/api/auth/google`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, pin, username, avatar })
@@ -732,7 +746,7 @@
     }
 
     try {
-      const res = await fetch('/api/auth/profile', {
+      const res = await fetch(`${API_BASE}/api/auth/profile`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -801,49 +815,103 @@
     });
   }
 
-  async function fetchCloudNotesOnLogin() {
-    if (!authSession || !authSession.token) return;
+  function applyNotesToUI() {
+    if (!Array.isArray(notes) || notes.length === 0) return;
+    const found = notes.find((n) => n.id === currentNoteId);
+    currentNoteId = found ? found.id : notes[0].id;
+    const active = getActiveNote();
+    if (active) {
+      currentNoteTitle.textContent = active.title;
+      if (editor.value !== active.content) {
+        const cursorPos = editor.selectionStart;
+        editor.value = active.content;
+        try { editor.setSelectionRange(cursorPos, cursorPos); } catch (e) {}
+      }
+      const parsed = processDocument(active.content, 0, 0);
+      updateUI(parsed);
+    }
+    renderDrawerNotesList();
+  }
+
+  async function fetchCloudNotesOnLogin(options = {}) {
+    const initialSync = options.initialSync !== false;
+    if (!authSession || !authSession.token || isFetchingCloud) return;
+    if (!initialSync && (cloudSaveTimer || saveDebounceTimer || isPushingCloud)) return;
+
+    isFetchingCloud = true;
     setSyncStatus('syncing', 'Buscando notas...');
     try {
-      const res = await fetch('/api/notes', {
+      const res = await fetch(`${API_BASE}/api/notes`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${authSession.token}`
         }
       });
+
+      if (res.status === 401) {
+        saveAuthSession(null);
+        updateAuthUI(null);
+        showToast('Sessão expirada. Entre novamente para sincronizar.');
+        return;
+      }
+
       const data = await res.json();
-      if (res.ok && data.ok) {
-        if (Array.isArray(data.notes) && data.notes.length > 0) {
-          // Nuvem tem notas: carrega e atualiza tela
-          notes = data.notes;
-          saveNotesToStorageLocalOnly();
-          const found = notes.find((n) => n.id === currentNoteId);
-          currentNoteId = found ? found.id : notes[0].id;
-          const active = getActiveNote();
-          if (active) {
-            currentNoteTitle.textContent = active.title;
-            editor.value = active.content;
-            const parsed = processDocument(active.content, 0, 0);
-            updateUI(parsed);
+      if (res.ok && data.ok && Array.isArray(data.notes)) {
+        if (data.notes.length > 0) {
+          if (!initialSync) {
+            if (data.updatedAt && data.updatedAt <= lastCloudUpdatedAt) return;
+            notes = data.notes;
+            lastCloudUpdatedAt = data.updatedAt || Date.now();
+            saveNotesToStorageLocalOnly();
+            applyNotesToUI();
+          } else {
+            const localHasOnlyEmptyDefault = notes.length === 1 && (!notes[0].content || !notes[0].content.trim());
+            if (localHasOnlyEmptyDefault) {
+              notes = data.notes;
+              lastCloudUpdatedAt = data.updatedAt || Date.now();
+              saveNotesToStorageLocalOnly();
+              applyNotesToUI();
+            } else {
+              const mergedMap = new Map();
+              data.notes.forEach((cn) => mergedMap.set(cn.id, cn));
+              let localAddedOrNewer = false;
+              notes.forEach((ln) => {
+                if (!ln.content || !ln.content.trim()) return;
+                const existing = mergedMap.get(ln.id);
+                if (!existing || (ln.updatedAt || 0) > (existing.updatedAt || 0)) {
+                  mergedMap.set(ln.id, ln);
+                  localAddedOrNewer = true;
+                }
+              });
+              notes = Array.from(mergedMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              if (notes.length === 0) notes = data.notes;
+              lastCloudUpdatedAt = data.updatedAt || Date.now();
+              saveNotesToStorageLocalOnly();
+              applyNotesToUI();
+              if (localAddedOrNewer) {
+                await pushNotesToCloud();
+              }
+            }
           }
-          renderDrawerNotesList();
           setSyncStatus('synced', 'Notas carregadas da nuvem');
-        } else {
-          // Nuvem vazia: envia as notas que já existem no aparelho
+        } else if (initialSync && notes.some((n) => n.content && n.content.trim())) {
           await pushNotesToCloud();
         }
       }
     } catch (err) {
       console.warn('Erro ao carregar notas da nuvem:', err);
       setSyncStatus('offline', 'Off-line (usando notas locais)');
+    } finally {
+      isFetchingCloud = false;
     }
   }
 
   async function pushNotesToCloud() {
     if (!authSession || !authSession.token) return;
+    isPushingCloud = true;
     setSyncStatus('syncing', 'Salvando na nuvem...');
     try {
-      const res = await fetch('/api/notes', {
+      const res = await fetch(`${API_BASE}/api/notes`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -851,14 +919,25 @@
         },
         body: JSON.stringify({ notes })
       });
+
+      if (res.status === 401) {
+        saveAuthSession(null);
+        updateAuthUI(null);
+        showToast('Sessão expirada. Entre novamente para sincronizar.');
+        return;
+      }
+
       const data = await res.json();
       if (res.ok && data.ok) {
+        lastCloudUpdatedAt = data.savedAt || Date.now();
         setSyncStatus('synced', 'Sincronizado na nuvem');
       } else {
         setSyncStatus('offline', 'Erro ao salvar na nuvem');
       }
     } catch (err) {
       setSyncStatus('offline', 'Off-line (salvo local)');
+    } finally {
+      isPushingCloud = false;
     }
   }
 
@@ -867,11 +946,16 @@
     clearTimeout(cloudSaveTimer);
     setSyncStatus('syncing', 'Salvando...');
     cloudSaveTimer = setTimeout(() => {
+      cloudSaveTimer = null;
       pushNotesToCloud();
     }, 600);
   }
 
   function handleSignOut() {
+    closeUserProfileModal();
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = null;
+    lastCloudUpdatedAt = 0;
     saveAuthSession(null);
     updateAuthUI(null);
     showToast('Desconectado. Suas notas continuam salvas no dispositivo.');
@@ -881,14 +965,36 @@
     authSession = getStoredAuthSession();
     updateAuthUI(authSession);
     if (authSession && authSession.token) {
-      fetchCloudNotesOnLogin();
+      fetchCloudNotesOnLogin({ initialSync: true });
     }
+
+    window.addEventListener('focus', () => {
+      if (authSession && authSession.token) {
+        fetchCloudNotesOnLogin({ initialSync: false });
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && authSession && authSession.token) {
+        fetchCloudNotesOnLogin({ initialSync: false });
+      }
+    });
+    window.addEventListener('online', () => {
+      if (authSession && authSession.token) {
+        fetchCloudNotesOnLogin({ initialSync: true });
+      }
+    });
+    setInterval(() => {
+      if (!document.hidden && authSession && authSession.token) {
+        fetchCloudNotesOnLogin({ initialSync: false });
+      }
+    }, 15000);
   }
 
   let saveDebounceTimer = null;
   function saveCurrentNoteDebounced() {
     clearTimeout(saveDebounceTimer);
     saveDebounceTimer = setTimeout(() => {
+      saveDebounceTimer = null;
       const active = getActiveNote();
       if (active) {
         active.content = editor.value;
