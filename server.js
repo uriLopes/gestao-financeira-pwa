@@ -115,7 +115,7 @@ const server = http.createServer(async (req, res) => {
     // 2. Autenticação Google + PIN (Entrar com o Google)
     if (pathname === '/api/auth/google' && req.method === 'POST') {
       try {
-        const { email, pin } = await parseBody(req);
+        const { email, pin, username, avatar } = await parseBody(req);
         if (!email || typeof email !== 'string' || !email.includes('@')) {
           return sendJson(res, 400, { ok: false, error: 'Digite um e-mail válido.' });
         }
@@ -137,6 +137,8 @@ const server = http.createServer(async (req, res) => {
             provider: 'google',
             pinHash: computedHash,
             token,
+            username: (username || normalizedEmail.split('@')[0]).trim().slice(0, 30),
+            avatar: avatar || '👤',
             createdAt: Date.now(),
             lastLoginAt: Date.now()
           };
@@ -148,6 +150,8 @@ const server = http.createServer(async (req, res) => {
           users[normalizedEmail].pinHash = computedHash;
           users[normalizedEmail].token = token;
           users[normalizedEmail].lastLoginAt = Date.now();
+          if (username) users[normalizedEmail].username = username.trim().slice(0, 30);
+          if (avatar) users[normalizedEmail].avatar = avatar;
         }
         saveUsers(users);
 
@@ -156,6 +160,8 @@ const server = http.createServer(async (req, res) => {
           isNew,
           token,
           email: normalizedEmail,
+          username: users[normalizedEmail].username || normalizedEmail.split('@')[0],
+          avatar: users[normalizedEmail].avatar || '👤',
           message: isNew ? 'Conta criada e conectada com sucesso!' : 'Login realizado com sucesso!'
         });
       } catch (err) {
@@ -166,7 +172,7 @@ const server = http.createServer(async (req, res) => {
     // 3. Autenticação (Login ou Criação automática via Email + PIN)
     if (pathname === '/api/auth' && req.method === 'POST') {
       try {
-        const { email, pin } = await parseBody(req);
+        const { email, pin, username, avatar } = await parseBody(req);
         if (!email || typeof email !== 'string' || !email.includes('@')) {
           return sendJson(res, 400, { ok: false, error: 'Digite um e-mail válido.' });
         }
@@ -189,6 +195,8 @@ const server = http.createServer(async (req, res) => {
           users[normalizedEmail] = {
             pinHash: computedHash,
             token,
+            username: (username || normalizedEmail.split('@')[0]).trim().slice(0, 30),
+            avatar: avatar || '👤',
             createdAt: Date.now(),
             lastLoginAt: Date.now()
           };
@@ -198,10 +206,11 @@ const server = http.createServer(async (req, res) => {
           if (users[normalizedEmail].pinHash !== computedHash) {
             return sendJson(res, 401, { ok: false, error: 'PIN incorreto para este e-mail. Verifique os números.' });
           }
-          // Gera ou reutiliza token seguro
           token = crypto.randomBytes(32).toString('hex');
           users[normalizedEmail].token = token;
           users[normalizedEmail].lastLoginAt = Date.now();
+          if (username) users[normalizedEmail].username = username.trim().slice(0, 30);
+          if (avatar) users[normalizedEmail].avatar = avatar;
           saveUsers(users);
         }
 
@@ -210,14 +219,15 @@ const server = http.createServer(async (req, res) => {
           isNew,
           token,
           email: normalizedEmail,
+          username: users[normalizedEmail].username || normalizedEmail.split('@')[0],
+          avatar: users[normalizedEmail].avatar || '👤',
           message: isNew ? 'Conta criada com sucesso!' : 'Login realizado com sucesso!'
         });
       } catch (err) {
         return sendJson(res, 500, { ok: false, error: err.message || 'Erro no servidor' });
       }
     }
-
-    // Extrai Token de autorização para as rotas protegidas
+// Extrai Token de autorização para as rotas protegidas
     const authHeader = req.headers['authorization'] || '';
     const token = authHeader.replace(/^Bearer\s+/i, '').trim() || req.headers['x-auth-token'] || '';
     const user = getUserByToken(token);
@@ -227,6 +237,31 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 3. Obter notas do usuário (GET /api/notes)
+    // Atualizar perfil do usuário (Nome de usuário e Ícone)
+    if (pathname === '/api/auth/profile' && (req.method === 'POST' || req.method === 'PATCH')) {
+      try {
+        const { username, avatar } = await parseBody(req);
+        const users = loadUsers();
+        if (users[user.email]) {
+          if (username && typeof username === 'string') {
+            users[user.email].username = username.trim().slice(0, 30);
+          }
+          if (avatar && typeof avatar === 'string') {
+            users[user.email].avatar = avatar;
+          }
+          saveUsers(users);
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          username: users[user.email]?.username || user.email.split('@')[0],
+          avatar: users[user.email]?.avatar || '👤',
+          message: 'Perfil atualizado com sucesso!'
+        });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: 'Erro ao atualizar perfil.' });
+      }
+    }
+
     if (pathname === '/api/notes' && req.method === 'GET') {
       const userFile = getUserFile(user.email);
       if (!fs.existsSync(userFile)) {

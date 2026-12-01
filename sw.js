@@ -1,5 +1,5 @@
 // sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'capri-v16';
+const CACHE_NAME = 'capri-v21';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,6 +8,12 @@ const ASSETS_TO_CACHE = [
   './manifest.json',
   './assets/globe-art.png',
   './assets/capri-brand.png',
+  './assets/padlock-emerald.png',
+  './assets/avatars/avatar-1.jpg',
+  './assets/avatars/avatar-2.jpg',
+  './assets/avatars/avatar-3.jpg',
+  './assets/avatars/avatar-4.jpg',
+  './assets/avatars/avatar-5.jpg',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',

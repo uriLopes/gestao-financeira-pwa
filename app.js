@@ -69,21 +69,49 @@
   const btnCancelDup = document.getElementById('btnCancelDup');
   const btnConfirmDup = document.getElementById('btnConfirmDup');
 
-  // Auth & Cloud Elements (Google / Capri Cloud estilo KIMI)
+  // Auth & Cloud Elements (Google / Capri Cloud)
   const authLoggedOut = document.getElementById('authLoggedOut');
   const authLoggedIn = document.getElementById('authLoggedIn');
   const btnKimiGoogleAuth = document.getElementById('btnKimiGoogleAuth');
+  const btnOpenUserProfile = document.getElementById('btnOpenUserProfile');
+  const drawerUserAvatar = document.getElementById('drawerUserAvatar');
+  const drawerUserName = document.getElementById('drawerUserName');
+
+  // Stepper Google Connect (3 Etapas)
   const modalGoogleConnect = document.getElementById('modalGoogleConnect');
+  const stepIndicator1 = document.getElementById('stepIndicator1');
+  const stepIndicator2 = document.getElementById('stepIndicator2');
+  const stepIndicator3 = document.getElementById('stepIndicator3');
+  const stepLine1 = document.getElementById('stepLine1');
+  const stepLine2 = document.getElementById('stepLine2');
+  const googleStep1 = document.getElementById('googleStep1');
+  const googleStep2 = document.getElementById('googleStep2');
+  const googleStep3 = document.getElementById('googleStep3');
   const inputGoogleEmail = document.getElementById('inputGoogleEmail');
-  const inputGooglePin = document.getElementById('inputGooglePin');
-  const googleAuthError = document.getElementById('googleAuthError');
   const btnCancelGoogleModal = document.getElementById('btnCancelGoogleModal');
+  const btnStep1Next = document.getElementById('btnStep1Next');
+  const inputGooglePin = document.getElementById('inputGooglePin');
+  const btnStep2Back = document.getElementById('btnStep2Back');
+  const btnStep2Next = document.getElementById('btnStep2Next');
+  const step3AvatarPreview = document.getElementById('step3AvatarPreview');
+  const step3AvatarPresets = document.getElementById('step3AvatarPresets');
+  const fileAvatarStep3 = document.getElementById('fileAvatarStep3');
+  const inputStep3Username = document.getElementById('inputStep3Username');
+  const btnStep3Back = document.getElementById('btnStep3Back');
   const btnConfirmGoogleModal = document.getElementById('btnConfirmGoogleModal');
-  const userAvatarBadge = document.getElementById('userAvatarBadge');
-  const userEmail = document.getElementById('userEmail');
-  const syncText = document.getElementById('syncText');
-  const btnManualSync = document.getElementById('btnManualSync');
-  const btnSignOut = document.getElementById('btnSignOut');
+  const googleAuthError = document.getElementById('googleAuthError');
+
+  // Modal Perfil do Usuário
+  const modalUserProfile = document.getElementById('modalUserProfile');
+  const profileCurrentAvatar = document.getElementById('profileCurrentAvatar');
+  const profileConnectedEmail = document.getElementById('profileConnectedEmail');
+  const inputProfileUsername = document.getElementById('inputProfileUsername');
+  const profileAvatarPresets = document.getElementById('profileAvatarPresets');
+  const fileAvatarProfile = document.getElementById('fileAvatarProfile');
+  const profileMsgError = document.getElementById('profileMsgError');
+  const btnSaveProfile = document.getElementById('btnSaveProfile');
+  const btnSignOutProfile = document.getElementById('btnSignOutProfile');
+  const btnCloseProfileModal = document.getElementById('btnCloseProfileModal');
 
   // Toast
   const toast = document.getElementById('toast');
@@ -477,9 +505,16 @@
     }
   }
 
-  function setSyncStatus(state, text) {
-    if (syncText) {
-      syncText.textContent = text;
+  function renderAvatarElement(element, avatar) {
+    if (!element) return;
+    if (!avatar) {
+      element.innerHTML = '👤';
+      return;
+    }
+    if (avatar.startsWith('data:image/') || avatar.startsWith('assets/') || avatar.startsWith('http')) {
+      element.innerHTML = `<img src="${avatar}" alt="Avatar">`;
+    } else {
+      element.innerHTML = avatar;
     }
   }
 
@@ -487,15 +522,55 @@
     if (session && session.token) {
       if (authLoggedOut) authLoggedOut.classList.add('hidden');
       if (authLoggedIn) authLoggedIn.classList.remove('hidden');
-      if (userEmail) userEmail.textContent = session.email;
-      if (userAvatarBadge) {
-        const initial = (session.email || 'G').charAt(0).toUpperCase();
-        userAvatarBadge.textContent = initial;
-      }
-      setSyncStatus('synced', 'Sincronizado via Google');
+      const displayName = session.username || (session.email ? session.email.split('@')[0] : 'Usuário');
+      if (drawerUserName) drawerUserName.textContent = displayName;
+      renderAvatarElement(drawerUserAvatar, session.avatar || 'assets/avatars/avatar-1.jpg');
     } else {
       if (authLoggedIn) authLoggedIn.classList.add('hidden');
       if (authLoggedOut) authLoggedOut.classList.remove('hidden');
+    }
+  }
+
+  // --- Sequência do Modal Google / Gmail (3 Etapas) ---
+  let currentGoogleStep = 1;
+  let selectedStep3Avatar = 'assets/avatars/avatar-1.jpg';
+  let selectedProfileAvatar = 'assets/avatars/avatar-1.jpg';
+
+  function setGoogleStep(step) {
+    currentGoogleStep = step;
+    if (googleAuthError) googleAuthError.classList.add('hidden');
+
+    if (googleStep1) googleStep1.classList.toggle('hidden', step !== 1);
+    if (googleStep2) googleStep2.classList.toggle('hidden', step !== 2);
+    if (googleStep3) googleStep3.classList.toggle('hidden', step !== 3);
+
+    if (stepIndicator1) {
+      stepIndicator1.className = `step-dot ${step === 1 ? 'active' : (step > 1 ? 'completed' : '')}`;
+    }
+    if (stepLine1) {
+      stepLine1.className = `step-line ${step >= 2 ? 'active' : ''}`;
+    }
+    if (stepIndicator2) {
+      stepIndicator2.className = `step-dot ${step === 2 ? 'active' : (step > 2 ? 'completed' : '')}`;
+    }
+    if (stepLine2) {
+      stepLine2.className = `step-line ${step >= 3 ? 'active' : ''}`;
+    }
+    if (stepIndicator3) {
+      stepIndicator3.className = `step-dot ${step === 3 ? 'active' : ''}`;
+    }
+
+    if (step === 1) {
+      setTimeout(() => inputGoogleEmail && inputGoogleEmail.focus(), 80);
+    } else if (step === 2) {
+      setTimeout(() => inputGooglePin && inputGooglePin.focus(), 80);
+    } else if (step === 3) {
+      if (inputGoogleEmail && inputStep3Username && !inputStep3Username.value) {
+        const emailVal = inputGoogleEmail.value.trim();
+        const prefix = emailVal.split('@')[0] || 'Usuário';
+        inputStep3Username.value = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+      }
+      setTimeout(() => inputStep3Username && inputStep3Username.focus(), 80);
     }
   }
 
@@ -505,10 +580,15 @@
       modalGoogleConnect.classList.remove('hidden');
       if (inputGoogleEmail) inputGoogleEmail.value = '';
       if (inputGooglePin) inputGooglePin.value = '';
-      if (googleAuthError) googleAuthError.classList.add('hidden');
-      setTimeout(() => {
-        if (inputGoogleEmail) inputGoogleEmail.focus();
-      }, 80);
+      if (inputStep3Username) inputStep3Username.value = '';
+      selectedStep3Avatar = 'assets/avatars/avatar-1.jpg';
+      renderAvatarElement(step3AvatarPreview, selectedStep3Avatar);
+      if (step3AvatarPresets) {
+        step3AvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-avatar') === selectedStep3Avatar);
+        });
+      }
+      setGoogleStep(1);
     }
   }
 
@@ -516,11 +596,38 @@
     if (modalGoogleConnect) modalGoogleConnect.classList.add('hidden');
   }
 
+  function handleStep1Next() {
+    const email = inputGoogleEmail ? inputGoogleEmail.value.trim() : '';
+    if (!email || !email.includes('@') || !email.includes('.')) {
+      if (googleAuthError) {
+        googleAuthError.textContent = 'Informe um e-mail válido do Gmail.';
+        googleAuthError.classList.remove('hidden');
+      }
+      return;
+    }
+    setGoogleStep(2);
+  }
+
+  function handleStep2Next() {
+    const pin = inputGooglePin ? inputGooglePin.value.trim() : '';
+    if (!pin || pin.length < 4) {
+      if (googleAuthError) {
+        googleAuthError.textContent = 'Digite seu PIN de 4 números.';
+        googleAuthError.classList.remove('hidden');
+      }
+      return;
+    }
+    setGoogleStep(3);
+  }
+
   async function handleGoogleConnectSubmit() {
     const email = inputGoogleEmail ? inputGoogleEmail.value.trim() : '';
     const pin = inputGooglePin ? inputGooglePin.value.trim() : '';
+    const username = inputStep3Username ? inputStep3Username.value.trim() : (email.split('@')[0] || 'Usuário');
+    const avatar = selectedStep3Avatar || 'assets/avatars/avatar-1.jpg';
 
     if (!email || !email.includes('@')) {
+      setGoogleStep(1);
       if (googleAuthError) {
         googleAuthError.textContent = 'Informe um e-mail válido.';
         googleAuthError.classList.remove('hidden');
@@ -529,6 +636,7 @@
     }
 
     if (!pin || pin.length < 4) {
+      setGoogleStep(2);
       if (googleAuthError) {
         googleAuthError.textContent = 'Digite seu PIN de 4 números.';
         googleAuthError.classList.remove('hidden');
@@ -538,28 +646,34 @@
 
     if (btnConfirmGoogleModal) {
       btnConfirmGoogleModal.disabled = true;
-      btnConfirmGoogleModal.textContent = 'Entrando...';
+      btnConfirmGoogleModal.textContent = 'Conectando...';
     }
 
     try {
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, pin })
+        body: JSON.stringify({ email, pin, username, avatar })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
         if (googleAuthError) {
-          googleAuthError.textContent = data.error || 'Erro ao entrar.';
+          googleAuthError.textContent = data.error || 'Erro ao conectar.';
           googleAuthError.classList.remove('hidden');
         }
         return;
       }
 
-      saveAuthSession({ email: data.email, token: data.token, provider: 'google' });
+      saveAuthSession({
+        email: data.email,
+        token: data.token,
+        username: data.username || username,
+        avatar: data.avatar || avatar,
+        provider: 'google'
+      });
       updateAuthUI(authSession);
       closeGoogleModal();
-      showToast(data.message || 'Conectado com sucesso!');
+      showToast(data.message || `Bem-vindo, ${data.username || username}!`);
 
       await fetchCloudNotesOnLogin();
     } catch (err) {
@@ -570,9 +684,121 @@
     } finally {
       if (btnConfirmGoogleModal) {
         btnConfirmGoogleModal.disabled = false;
-        btnConfirmGoogleModal.textContent = 'Entrar';
+        btnConfirmGoogleModal.textContent = 'Concluir';
       }
     }
+  }
+
+  // --- Modal Perfil do Usuário ---
+  function openUserProfileModal() {
+    closeDrawer();
+    if (!authSession) return;
+    if (modalUserProfile) {
+      selectedProfileAvatar = authSession.avatar || 'assets/avatars/avatar-1.jpg';
+      if (profileConnectedEmail) profileConnectedEmail.textContent = authSession.email || '';
+      if (inputProfileUsername) inputProfileUsername.value = authSession.username || authSession.email.split('@')[0] || '';
+      renderAvatarElement(profileCurrentAvatar, selectedProfileAvatar);
+
+      if (profileAvatarPresets) {
+        profileAvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-avatar') === selectedProfileAvatar);
+        });
+      }
+
+      if (profileMsgError) profileMsgError.classList.add('hidden');
+      modalUserProfile.classList.remove('hidden');
+      setTimeout(() => inputProfileUsername && inputProfileUsername.focus(), 80);
+    }
+  }
+
+  function closeUserProfileModal() {
+    if (modalUserProfile) modalUserProfile.classList.add('hidden');
+  }
+
+  async function handleSaveProfile() {
+    if (!authSession || !authSession.token) return;
+    const newUsername = inputProfileUsername ? inputProfileUsername.value.trim() : '';
+    if (!newUsername) {
+      if (profileMsgError) {
+        profileMsgError.textContent = 'Informe um nome de usuário válido.';
+        profileMsgError.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (btnSaveProfile) {
+      btnSaveProfile.disabled = true;
+      btnSaveProfile.textContent = 'Salvando...';
+    }
+
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authSession.token}`
+        },
+        body: JSON.stringify({
+          username: newUsername,
+          avatar: selectedProfileAvatar
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        if (profileMsgError) {
+          profileMsgError.textContent = data.error || 'Erro ao salvar perfil.';
+          profileMsgError.classList.remove('hidden');
+        }
+        return;
+      }
+
+      authSession.username = data.username || newUsername;
+      authSession.avatar = data.avatar || selectedProfileAvatar;
+      saveAuthSession(authSession);
+      updateAuthUI(authSession);
+      closeUserProfileModal();
+      showToast('Perfil atualizado com sucesso!');
+    } catch (err) {
+      if (profileMsgError) {
+        profileMsgError.textContent = 'Erro ao conectar ao servidor.';
+        profileMsgError.classList.remove('hidden');
+      }
+    } finally {
+      if (btnSaveProfile) {
+        btnSaveProfile.disabled = false;
+        btnSaveProfile.textContent = 'Salvar Alterações';
+      }
+    }
+  }
+
+  function setupAvatarUpload(fileInput, onAvatarLoaded) {
+    if (!fileInput) return;
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Por favor, selecione um arquivo de imagem.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target.result;
+        onAvatarLoaded(dataUrl);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setupPresetGrid(container, onSelect) {
+    if (!container) return;
+    container.addEventListener('click', (e) => {
+      const btn = e.target.closest('.avatar-choice-btn');
+      if (!btn) return;
+      const avatar = btn.getAttribute('data-avatar');
+      container.querySelectorAll('.avatar-choice-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      onSelect(avatar);
+    });
   }
 
   async function fetchCloudNotesOnLogin() {
@@ -1032,27 +1258,54 @@
       if (e.key === 'Enter' && btnConfirmDup) btnConfirmDup.click();
     });
 
-    // Autenticação Google (Estilo KIMI) & Nuvem Capri
+    // Autenticação Google / Gmail (3 Etapas) & Perfil
     safeOn(btnKimiGoogleAuth, 'click', openGoogleModal);
     safeOn(btnCancelGoogleModal, 'click', closeGoogleModal);
-    safeOn(btnConfirmGoogleModal, 'click', handleGoogleConnectSubmit);
+    safeOn(btnStep1Next, 'click', handleStep1Next);
     safeOn(inputGoogleEmail, 'keydown', (e) => {
-      if (e.key === 'Enter') {
-        if (inputGooglePin && !inputGooglePin.value) {
-          inputGooglePin.focus();
-        } else {
-          handleGoogleConnectSubmit();
-        }
-      }
+      if (e.key === 'Enter') handleStep1Next();
     });
+
+    safeOn(btnStep2Back, 'click', () => setGoogleStep(1));
+    safeOn(btnStep2Next, 'click', handleStep2Next);
     safeOn(inputGooglePin, 'keydown', (e) => {
+      if (e.key === 'Enter') handleStep2Next();
+    });
+
+    safeOn(btnStep3Back, 'click', () => setGoogleStep(2));
+    safeOn(btnConfirmGoogleModal, 'click', handleGoogleConnectSubmit);
+    safeOn(inputStep3Username, 'keydown', (e) => {
       if (e.key === 'Enter') handleGoogleConnectSubmit();
     });
-    safeOn(btnManualSync, 'click', () => {
-      pushNotesToCloud();
-      showToast('Sincronizando notas...');
+
+    setupPresetGrid(step3AvatarPresets, (avatar) => {
+      selectedStep3Avatar = avatar;
+      renderAvatarElement(step3AvatarPreview, avatar);
     });
-    safeOn(btnSignOut, 'click', handleSignOut);
+    setupAvatarUpload(fileAvatarStep3, (dataUrl) => {
+      selectedStep3Avatar = dataUrl;
+      renderAvatarElement(step3AvatarPreview, dataUrl);
+      if (step3AvatarPresets) {
+        step3AvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((b) => b.classList.remove('active'));
+      }
+    });
+
+    // Perfil do Usuário (aberto ao clicar no nome/ícone no hambúrguer)
+    safeOn(btnOpenUserProfile, 'click', openUserProfileModal);
+    safeOn(btnCloseProfileModal, 'click', closeUserProfileModal);
+    safeOn(btnSaveProfile, 'click', handleSaveProfile);
+    safeOn(btnSignOutProfile, 'click', handleSignOut);
+    setupPresetGrid(profileAvatarPresets, (avatar) => {
+      selectedProfileAvatar = avatar;
+      renderAvatarElement(profileCurrentAvatar, avatar);
+    });
+    setupAvatarUpload(fileAvatarProfile, (dataUrl) => {
+      selectedProfileAvatar = dataUrl;
+      renderAvatarElement(profileCurrentAvatar, dataUrl);
+      if (profileAvatarPresets) {
+        profileAvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((b) => b.classList.remove('active'));
+      }
+    });
   }
 
   // --- Registro do Service Worker (PWA 100% Off-line) ---
@@ -1064,10 +1317,18 @@
           .register('./sw.js')
           .then((reg) => {
             console.log('Capri Service Worker ativo com escopo:', reg.scope);
+            reg.update();
           })
           .catch((err) => {
             console.log('Falha ao registrar Service Worker:', err);
           });
+      });
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
       });
     }
   }

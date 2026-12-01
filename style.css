@@ -378,7 +378,7 @@ html, body {
   max-width: 130px;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
+  filter: none;
 }
 
 .drawer-content {
@@ -390,25 +390,14 @@ html, body {
   gap: 16px;
 }
 
-/* Card de Conta do Usuário no Drawer (Estilo Kimi OLED) */
+/* Card de Conta do Usuário no Drawer (Formato Squircle - Referência) */
 .drawer-account-section {
-  padding-bottom: 16px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.kimi-auth-card {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  background-color: transparent;
-  border: none;
-  padding: 4px 4px 6px;
-  gap: 12px;
 }
 
 .kimi-art-wrap {
@@ -417,13 +406,13 @@ html, body {
   justify-content: center;
   align-items: center;
   background: transparent;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .kimi-globe-img {
-  width: 140px;
+  width: 130px;
   height: auto;
-  max-height: 120px;
+  max-height: 110px;
   object-fit: contain;
   display: block;
   border-radius: 50%;
@@ -432,10 +421,30 @@ html, body {
   filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.12));
 }
 
-.kimi-google-btn {
+.account-square-card {
+  width: 100%;
+  background-color: #121316;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.account-square-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.account-square-card.logged-in {
+  background: linear-gradient(180deg, #16181f 0%, #101115 100%);
+  border-color: rgba(255, 255, 255, 0.09);
+  padding: 8px 10px;
+}
+
+.account-pill-btn {
   width: 100%;
   background-color: #ffffff;
-  color: #1f2937;
+  color: #111827;
   border: none;
   border-radius: 9999px;
   padding: 11px 16px;
@@ -447,17 +456,72 @@ html, body {
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
-.kimi-google-btn:hover {
+.account-pill-btn:hover {
   opacity: 0.95;
-  box-shadow: 0 6px 18px rgba(255, 255, 255, 0.12);
 }
 
-.kimi-google-btn:active {
+.account-pill-btn:active {
   transform: scale(0.97);
+}
+
+/* Usuário Logado: Apenas Ícone e Nome com visual elegante */
+.drawer-user-card-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 16px;
+  transition: background-color 0.15s ease;
+}
+
+.drawer-user-card-btn:active {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.drawer-user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #1c1e26;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.drawer-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.drawer-user-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f3f4f6;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-user-chevron {
+  color: var(--text-dim);
+  flex-shrink: 0;
 }
 
 .google-g-icon {
@@ -629,59 +693,92 @@ html, body {
   gap: 4px;
 }
 
+/* Lista de Notas no Drawer - Formato Squircle conforme a referência */
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .note-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background-color: transparent;
-  border: 1px solid transparent;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background-color: #121316;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .note-item:active {
-  background-color: var(--bg-surface);
+  transform: scale(0.98);
 }
 
 .note-item.active {
-  background-color: var(--bg-surface);
-  border-color: var(--border-subtle);
+  background: #171820;
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.14), 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .note-item-info {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 
 .note-item-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-main);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f3f4f6;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Subtítulo em formato de pill idêntico à referência */
 .note-item-sub {
-  font-size: 12px;
-  color: var(--accent-emerald);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #34d399;
   font-family: var(--font-mono);
-  margin-top: 2px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 9999px;
+  padding: 2.5px 9px;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.06);
 }
 
 .note-item-del {
   background: none;
   border: none;
   color: var(--text-dim);
-  padding: 4px 6px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  font-size: 16px;
-  transition: color 0.15s ease;
+  font-size: 18px;
+  margin-left: 8px;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
 .note-item-del:hover,
 .note-item-del:active {
   color: var(--accent-rose);
+  background: var(--accent-rose-bg);
 }
 
 /* Dropdown Menu Rápido */
@@ -870,6 +967,259 @@ html, body {
 .toast.hidden {
   opacity: 0;
   transform: translate(-50%, 10px);
+}
+
+/* --- Stepper do Modal Google (3 Etapas Sequenciais) --- */
+.steps-progress-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.step-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1a1b22;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.step-dot.active {
+  background: #10b981;
+  color: #000000;
+  border-color: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+}
+
+.step-dot.completed {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+  border-color: #10b981;
+}
+
+.step-line {
+  width: 28px;
+  height: 2px;
+  background: #252834;
+  border-radius: 2px;
+  transition: background 0.2s ease;
+}
+
+.step-line.active {
+  background: #10b981;
+}
+
+.step-header-icon {
+  font-size: 26px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.retro-padlock-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
+}
+
+.avatar-presets-grid.five-items {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  max-width: 310px;
+}
+
+.auth-step-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Seletor de Avatar e Ícones */
+.avatar-selection-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.avatar-preview-box {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #181920;
+  border: 2px solid #10b981;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  overflow: hidden;
+}
+
+.avatar-preview-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.avatar-choice-btn {
+  background: #14151b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  font-size: 20px;
+  padding: 6px 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.avatar-choice-btn:hover {
+  background: #1d1f28;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.avatar-choice-btn.active {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+  transform: scale(1.05);
+}
+
+.avatar-choice-btn.img-choice {
+  padding: 0;
+  overflow: hidden;
+  height: 42px;
+}
+
+.avatar-choice-btn.img-choice img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.custom-avatar-upload-label {
+  font-size: 12px;
+  color: #38bdf8;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 4px 6px;
+  transition: opacity 0.15s ease;
+}
+
+.custom-avatar-upload-label:hover {
+  opacity: 0.85;
+}
+
+/* --- Modal Perfil do Usuário (Formato Squircle) --- */
+.profile-modal-card {
+  background: #101115;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 26px;
+  padding: 24px;
+  max-width: 360px;
+  width: 90%;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+}
+
+.profile-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.profile-modal-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #181922;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.profile-modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-modal-intro {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-email-tag {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.profile-field-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.profile-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.modal-btn.danger {
+  background-color: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+}
+
+.modal-btn.danger:hover {
+  background-color: rgba(248, 113, 113, 0.2);
 }
 
 .hidden {
