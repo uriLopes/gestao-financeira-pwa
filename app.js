@@ -48,6 +48,7 @@
   const notesList = document.getElementById('notesList');
   const btnNewNoteDrawer = document.getElementById('btnNewNoteDrawer');
   const fileInputBackup = document.getElementById('fileInputBackup');
+  const fileInputMarkdown = document.getElementById('fileInputMarkdown');
 
   // Top quick dropdown
   const btnMore = document.getElementById('btnMore');
@@ -55,6 +56,8 @@
   const qmenuNewNote = document.getElementById('qmenuNewNote');
   const qmenuDuplicate = document.getElementById('qmenuDuplicate');
   const qmenuCopy = document.getElementById('qmenuCopy');
+  const qmenuExportMd = document.getElementById('qmenuExportMd');
+  const qmenuImportMd = document.getElementById('qmenuImportMd');
   const qmenuExport = document.getElementById('qmenuExport');
   const qmenuImport = document.getElementById('qmenuImport');
 
@@ -69,48 +72,35 @@
   const btnCancelDup = document.getElementById('btnCancelDup');
   const btnConfirmDup = document.getElementById('btnConfirmDup');
 
-  // Auth & Cloud Elements (Google / Capri Cloud)
-  const authLoggedOut = document.getElementById('authLoggedOut');
-  const authLoggedIn = document.getElementById('authLoggedIn');
-  const btnKimiGoogleAuth = document.getElementById('btnKimiGoogleAuth');
+  // Perfil Local & Pasta Local (.md)
   const btnOpenUserProfile = document.getElementById('btnOpenUserProfile');
   const drawerUserAvatar = document.getElementById('drawerUserAvatar');
   const drawerUserName = document.getElementById('drawerUserName');
 
-  // Stepper Google Connect (3 Etapas)
-  const modalGoogleConnect = document.getElementById('modalGoogleConnect');
-  const stepIndicator1 = document.getElementById('stepIndicator1');
-  const stepIndicator2 = document.getElementById('stepIndicator2');
-  const stepIndicator3 = document.getElementById('stepIndicator3');
-  const stepLine1 = document.getElementById('stepLine1');
-  const stepLine2 = document.getElementById('stepLine2');
-  const googleStep1 = document.getElementById('googleStep1');
-  const googleStep2 = document.getElementById('googleStep2');
-  const googleStep3 = document.getElementById('googleStep3');
-  const inputGoogleEmail = document.getElementById('inputGoogleEmail');
-  const btnCancelGoogleModal = document.getElementById('btnCancelGoogleModal');
-  const btnStep1Next = document.getElementById('btnStep1Next');
-  const inputGooglePin = document.getElementById('inputGooglePin');
-  const btnStep2Back = document.getElementById('btnStep2Back');
-  const btnStep2Next = document.getElementById('btnStep2Next');
-  const step3AvatarPreview = document.getElementById('step3AvatarPreview');
-  const step3AvatarPresets = document.getElementById('step3AvatarPresets');
-  const fileAvatarStep3 = document.getElementById('fileAvatarStep3');
-  const inputStep3Username = document.getElementById('inputStep3Username');
-  const btnStep3Back = document.getElementById('btnStep3Back');
-  const btnConfirmGoogleModal = document.getElementById('btnConfirmGoogleModal');
-  const googleAuthError = document.getElementById('googleAuthError');
+  const folderStatusTitle = document.getElementById('folderStatusTitle');
+  const folderStatusSub = document.getElementById('folderStatusSub');
+  const folderStatusBadge = document.getElementById('folderStatusBadge');
+  const folderStateUnlinked = document.getElementById('folderStateUnlinked');
+  const folderStateNeedsPermission = document.getElementById('folderStateNeedsPermission');
+  const folderStateConnected = document.getElementById('folderStateConnected');
+  const folderStateFallback = document.getElementById('folderStateFallback');
+  const btnPickLocalFolder = document.getElementById('btnPickLocalFolder');
+  const btnReconnectLocalFolder = document.getElementById('btnReconnectLocalFolder');
+  const btnChangeFolderFromPrompt = document.getElementById('btnChangeFolderFromPrompt');
+  const btnUnlinkFolderFromPrompt = document.getElementById('btnUnlinkFolderFromPrompt');
+  const btnSyncLocalFolder = document.getElementById('btnSyncLocalFolder');
+  const btnChangeLocalFolder = document.getElementById('btnChangeLocalFolder');
+  const btnUnlinkLocalFolder = document.getElementById('btnUnlinkLocalFolder');
+  const btnFallbackImportMd = document.getElementById('btnFallbackImportMd');
+  const btnFallbackExportMd = document.getElementById('btnFallbackExportMd');
 
-  // Modal Perfil do Usuário
+  // Modal Perfil Local
   const modalUserProfile = document.getElementById('modalUserProfile');
   const profileCurrentAvatar = document.getElementById('profileCurrentAvatar');
-  const profileConnectedEmail = document.getElementById('profileConnectedEmail');
   const inputProfileUsername = document.getElementById('inputProfileUsername');
   const profileAvatarPresets = document.getElementById('profileAvatarPresets');
-  const fileAvatarProfile = document.getElementById('fileAvatarProfile');
   const profileMsgError = document.getElementById('profileMsgError');
   const btnSaveProfile = document.getElementById('btnSaveProfile');
-  const btnSignOutProfile = document.getElementById('btnSignOutProfile');
   const btnCloseProfileModal = document.getElementById('btnCloseProfileModal');
 
   // Toast
@@ -478,45 +468,41 @@
     }
   }
 
-  function saveNotesToStorage() {
+  function saveNotesToStorage(changedNote = null) {
     saveNotesToStorageLocalOnly();
-    syncNotesToCloudDebounced();
+    syncNoteToLocalFolderDebounced(changedNote || getActiveNote());
   }
 
-  // --- Serviço de Nuvem e Autenticação (Capri Cloud: Email + PIN) ---
-  const AUTH_STORAGE_KEY = 'capri_auth_session';
-  const PROD_API_ORIGIN = 'https://capri-app-production.up.railway.app';
-  const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? PROD_API_ORIGIN
-    : '';
-  let authSession = null;
-  let cloudSaveTimer = null;
-  let lastCloudUpdatedAt = 0;
-  let isPushingCloud = false;
-  let isFetchingCloud = false;
+  // --- Perfil Local (100% Offline, sem servidor) ---
+  const PROFILE_STORAGE_KEY = 'capri_local_profile';
+  let localProfile = {
+    username: 'Cofre Local',
+    avatar: 'assets/avatars/avatar-1.jpg'
+  };
+  let selectedProfileAvatar = 'assets/avatars/avatar-1.jpg';
 
-  function setSyncStatus(state, text) {
-    // Mantida para compatibilidade de logs/estado sem depender de elemento removido do drawer
-    if (state === 'offline') {
-      console.warn('[Capri Sync]', text);
-    }
-  }
-
-  function getStoredAuthSession() {
+  function loadLocalProfile() {
     try {
-      const stored = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (stored) return JSON.parse(stored);
+      const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object') {
+          localProfile = {
+            username: parsed.username || 'Cofre Local',
+            avatar: parsed.avatar || 'assets/avatars/avatar-1.jpg'
+          };
+        }
+      }
     } catch (e) {}
-    return null;
+    updateProfileUI();
   }
 
-  function saveAuthSession(session) {
-    authSession = session;
-    if (session) {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
-    } else {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    }
+  function saveLocalProfile(profile) {
+    localProfile = profile;
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } catch (e) {}
+    updateProfileUI();
   }
 
   function renderAvatarElement(element, avatar) {
@@ -532,275 +518,48 @@
     }
   }
 
-  function updateAuthUI(session) {
-    if (session && session.token) {
-      if (authLoggedOut) authLoggedOut.classList.add('hidden');
-      if (authLoggedIn) authLoggedIn.classList.remove('hidden');
-      const displayName = session.username || (session.email ? session.email.split('@')[0] : 'Usuário');
-      if (drawerUserName) drawerUserName.textContent = displayName;
-      renderAvatarElement(drawerUserAvatar, session.avatar || 'assets/avatars/avatar-1.jpg');
-    } else {
-      if (authLoggedIn) authLoggedIn.classList.add('hidden');
-      if (authLoggedOut) authLoggedOut.classList.remove('hidden');
-    }
+  function updateProfileUI() {
+    if (drawerUserName) drawerUserName.textContent = localProfile.username || 'Cofre Local';
+    renderAvatarElement(drawerUserAvatar, localProfile.avatar || 'assets/avatars/avatar-1.jpg');
   }
 
-  // --- Sequência do Modal Google / Gmail (3 Etapas) ---
-  let currentGoogleStep = 1;
-  let selectedStep3Avatar = 'assets/avatars/avatar-1.jpg';
-  let selectedProfileAvatar = 'assets/avatars/avatar-1.jpg';
-
-  function setGoogleStep(step) {
-    currentGoogleStep = step;
-    if (googleAuthError) googleAuthError.classList.add('hidden');
-
-    if (googleStep1) googleStep1.classList.toggle('hidden', step !== 1);
-    if (googleStep2) googleStep2.classList.toggle('hidden', step !== 2);
-    if (googleStep3) googleStep3.classList.toggle('hidden', step !== 3);
-
-    if (stepIndicator1) {
-      stepIndicator1.className = `step-dot ${step === 1 ? 'active' : (step > 1 ? 'completed' : '')}`;
-    }
-    if (stepLine1) {
-      stepLine1.className = `step-line ${step >= 2 ? 'active' : ''}`;
-    }
-    if (stepIndicator2) {
-      stepIndicator2.className = `step-dot ${step === 2 ? 'active' : (step > 2 ? 'completed' : '')}`;
-    }
-    if (stepLine2) {
-      stepLine2.className = `step-line ${step >= 3 ? 'active' : ''}`;
-    }
-    if (stepIndicator3) {
-      stepIndicator3.className = `step-dot ${step === 3 ? 'active' : ''}`;
-    }
-
-    if (step === 1) {
-      setTimeout(() => inputGoogleEmail && inputGoogleEmail.focus(), 80);
-    } else if (step === 2) {
-      setTimeout(() => inputGooglePin && inputGooglePin.focus(), 80);
-    } else if (step === 3) {
-      if (inputGoogleEmail && inputStep3Username && !inputStep3Username.value) {
-        const emailVal = inputGoogleEmail.value.trim();
-        const prefix = emailVal.split('@')[0] || 'Usuário';
-        inputStep3Username.value = prefix.charAt(0).toUpperCase() + prefix.slice(1);
-      }
-      setTimeout(() => inputStep3Username && inputStep3Username.focus(), 80);
-    }
-  }
-
-  function openGoogleModal() {
-    closeDrawer();
-    if (modalGoogleConnect) {
-      modalGoogleConnect.classList.remove('hidden');
-      if (inputGoogleEmail) inputGoogleEmail.value = '';
-      if (inputGooglePin) inputGooglePin.value = '';
-      if (inputStep3Username) inputStep3Username.value = '';
-      selectedStep3Avatar = 'assets/avatars/avatar-1.jpg';
-      renderAvatarElement(step3AvatarPreview, selectedStep3Avatar);
-      if (step3AvatarPresets) {
-        step3AvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.getAttribute('data-avatar') === selectedStep3Avatar);
-        });
-      }
-      setGoogleStep(1);
-    }
-  }
-
-  function closeGoogleModal() {
-    if (modalGoogleConnect) modalGoogleConnect.classList.add('hidden');
-  }
-
-  function handleStep1Next() {
-    const email = inputGoogleEmail ? inputGoogleEmail.value.trim() : '';
-    if (!email || !email.includes('@') || !email.includes('.')) {
-      if (googleAuthError) {
-        googleAuthError.textContent = 'Informe um e-mail válido do Gmail.';
-        googleAuthError.classList.remove('hidden');
-      }
-      return;
-    }
-    setGoogleStep(2);
-  }
-
-  function handleStep2Next() {
-    const pin = inputGooglePin ? inputGooglePin.value.trim() : '';
-    if (!pin || pin.length < 4) {
-      if (googleAuthError) {
-        googleAuthError.textContent = 'Digite seu PIN de 4 números.';
-        googleAuthError.classList.remove('hidden');
-      }
-      return;
-    }
-    setGoogleStep(3);
-  }
-
-  async function handleGoogleConnectSubmit() {
-    const email = inputGoogleEmail ? inputGoogleEmail.value.trim() : '';
-    const pin = inputGooglePin ? inputGooglePin.value.trim() : '';
-    const username = inputStep3Username ? inputStep3Username.value.trim() : (email.split('@')[0] || 'Usuário');
-    const avatar = selectedStep3Avatar || 'assets/avatars/avatar-1.jpg';
-
-    if (!email || !email.includes('@')) {
-      setGoogleStep(1);
-      if (googleAuthError) {
-        googleAuthError.textContent = 'Informe um e-mail válido.';
-        googleAuthError.classList.remove('hidden');
-      }
-      return;
-    }
-
-    if (!pin || pin.length < 4) {
-      setGoogleStep(2);
-      if (googleAuthError) {
-        googleAuthError.textContent = 'Digite seu PIN de 4 números.';
-        googleAuthError.classList.remove('hidden');
-      }
-      return;
-    }
-
-    if (btnConfirmGoogleModal) {
-      btnConfirmGoogleModal.disabled = true;
-      btnConfirmGoogleModal.textContent = 'Conectando...';
-    }
-
-    try {
-      const res = await fetch(`${API_BASE}/api/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, pin, username, avatar })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        if (googleAuthError) {
-          googleAuthError.textContent = data.error || 'Erro ao conectar.';
-          googleAuthError.classList.remove('hidden');
-        }
-        return;
-      }
-
-      saveAuthSession({
-        email: data.email,
-        token: data.token,
-        username: data.username || username,
-        avatar: data.avatar || avatar,
-        provider: 'google'
-      });
-      updateAuthUI(authSession);
-      closeGoogleModal();
-      showToast(data.message || `Bem-vindo, ${data.username || username}!`);
-
-      await fetchCloudNotesOnLogin();
-    } catch (err) {
-      if (googleAuthError) {
-        googleAuthError.textContent = 'Servidor indisponível no momento.';
-        googleAuthError.classList.remove('hidden');
-      }
-    } finally {
-      if (btnConfirmGoogleModal) {
-        btnConfirmGoogleModal.disabled = false;
-        btnConfirmGoogleModal.textContent = 'Concluir';
-      }
-    }
-  }
-
-  // --- Modal Perfil do Usuário ---
   function openUserProfileModal() {
     closeDrawer();
-    if (!authSession) return;
-    if (modalUserProfile) {
-      selectedProfileAvatar = authSession.avatar || 'assets/avatars/avatar-1.jpg';
-      if (profileConnectedEmail) profileConnectedEmail.textContent = authSession.email || '';
-      if (inputProfileUsername) inputProfileUsername.value = authSession.username || authSession.email.split('@')[0] || '';
-      renderAvatarElement(profileCurrentAvatar, selectedProfileAvatar);
+    if (!modalUserProfile) return;
+    selectedProfileAvatar = localProfile.avatar || 'assets/avatars/avatar-1.jpg';
+    if (inputProfileUsername) inputProfileUsername.value = localProfile.username || 'Cofre Local';
+    renderAvatarElement(profileCurrentAvatar, selectedProfileAvatar);
 
-      if (profileAvatarPresets) {
-        profileAvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.getAttribute('data-avatar') === selectedProfileAvatar);
-        });
-      }
-
-      if (profileMsgError) profileMsgError.classList.add('hidden');
-      modalUserProfile.classList.remove('hidden');
-      setTimeout(() => inputProfileUsername && inputProfileUsername.focus(), 80);
+    if (profileAvatarPresets) {
+      profileAvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-avatar') === selectedProfileAvatar);
+      });
     }
+
+    if (profileMsgError) profileMsgError.classList.add('hidden');
+    modalUserProfile.classList.remove('hidden');
+    setTimeout(() => inputProfileUsername && inputProfileUsername.focus(), 80);
   }
 
   function closeUserProfileModal() {
     if (modalUserProfile) modalUserProfile.classList.add('hidden');
   }
 
-  async function handleSaveProfile() {
-    if (!authSession || !authSession.token) return;
+  function handleSaveProfile() {
     const newUsername = inputProfileUsername ? inputProfileUsername.value.trim() : '';
     if (!newUsername) {
       if (profileMsgError) {
-        profileMsgError.textContent = 'Informe um nome de usuário válido.';
+        profileMsgError.textContent = 'Informe um nome válido.';
         profileMsgError.classList.remove('hidden');
       }
       return;
     }
-
-    if (btnSaveProfile) {
-      btnSaveProfile.disabled = true;
-      btnSaveProfile.textContent = 'Salvando...';
-    }
-
-    try {
-      const res = await fetch(`${API_BASE}/api/auth/profile`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authSession.token}`
-        },
-        body: JSON.stringify({
-          username: newUsername,
-          avatar: selectedProfileAvatar
-        })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        if (profileMsgError) {
-          profileMsgError.textContent = data.error || 'Erro ao salvar perfil.';
-          profileMsgError.classList.remove('hidden');
-        }
-        return;
-      }
-
-      authSession.username = data.username || newUsername;
-      authSession.avatar = data.avatar || selectedProfileAvatar;
-      saveAuthSession(authSession);
-      updateAuthUI(authSession);
-      closeUserProfileModal();
-      showToast('Perfil atualizado com sucesso!');
-    } catch (err) {
-      if (profileMsgError) {
-        profileMsgError.textContent = 'Erro ao conectar ao servidor.';
-        profileMsgError.classList.remove('hidden');
-      }
-    } finally {
-      if (btnSaveProfile) {
-        btnSaveProfile.disabled = false;
-        btnSaveProfile.textContent = 'Salvar Alterações';
-      }
-    }
-  }
-
-  function setupAvatarUpload(fileInput, onAvatarLoaded) {
-    if (!fileInput) return;
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Por favor, selecione um arquivo de imagem.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target.result;
-        onAvatarLoaded(dataUrl);
-      };
-      reader.readAsDataURL(file);
+    saveLocalProfile({
+      username: newUsername.slice(0, 30),
+      avatar: selectedProfileAvatar || 'assets/avatars/avatar-1.jpg'
     });
+    closeUserProfileModal();
+    showToast('Perfil local salvo!');
   }
 
   function setupPresetGrid(container, onSelect) {
@@ -813,6 +572,222 @@
       btn.classList.add('active');
       onSelect(avatar);
     });
+  }
+
+  // --- Motor de Armazenamento em Pasta Local (.md Markdown, 100% Offline) ---
+  const VAULT_DB_NAME = 'capri_local_vault_db';
+  const VAULT_STORE_NAME = 'handles';
+  const VAULT_DIR_KEY = 'directory';
+
+  let localDirHandle = null;
+  let folderState = 'unlinked'; // 'unlinked' | 'needs_permission' | 'connected' | 'unsupported'
+  let diskSaveTimer = null;
+  let isSyncingFolder = false;
+
+  function hasFileSystemAccess() {
+    return typeof window.showDirectoryPicker === 'function';
+  }
+
+  function openVaultDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB indisponível'));
+        return;
+      }
+      const req = indexedDB.open(VAULT_DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains(VAULT_STORE_NAME)) {
+          database.createObjectStore(VAULT_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveStoredDirHandle(handle) {
+    try {
+      const database = await openVaultDB();
+      await new Promise((resolve, reject) => {
+        const tx = database.transaction(VAULT_STORE_NAME, 'readwrite');
+        tx.objectStore(VAULT_STORE_NAME).put(handle, VAULT_DIR_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      database.close();
+    } catch (e) {
+      console.warn('Não foi possível salvar handle da pasta no IndexedDB:', e);
+    }
+  }
+
+  async function getStoredDirHandle() {
+    try {
+      const database = await openVaultDB();
+      const handle = await new Promise((resolve, reject) => {
+        const tx = database.transaction(VAULT_STORE_NAME, 'readonly');
+        const req = tx.objectStore(VAULT_STORE_NAME).get(VAULT_DIR_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      database.close();
+      return handle;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function removeStoredDirHandle() {
+    try {
+      const database = await openVaultDB();
+      await new Promise((resolve, reject) => {
+        const tx = database.transaction(VAULT_STORE_NAME, 'readwrite');
+        tx.objectStore(VAULT_STORE_NAME).delete(VAULT_DIR_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      database.close();
+    } catch (e) {}
+  }
+
+  function noteTitleToFileName(title, existingList = notes, ignoreId = null) {
+    let base = String(title || 'Nota')
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\.+$/, '');
+    if (!base) base = 'Nota';
+
+    let candidate = `${base}.md`;
+    let counter = 2;
+    while (
+      existingList.some(
+        (n) => n.id !== ignoreId && n.fileName && n.fileName.toLowerCase() === candidate.toLowerCase()
+      )
+    ) {
+      candidate = `${base} (${counter}).md`;
+      counter++;
+    }
+    return candidate;
+  }
+
+  function serializeNoteToMarkdown(note) {
+    const header = `# ${(note.title || 'Sem Título').trim()}`;
+    const body = String(note.content || '').replace(/\r\n/g, '\n');
+    return body ? `${header}\n\n${body}\n` : `${header}\n`;
+  }
+
+  function parseMarkdownToNote(rawText, fileName, lastModified, existingNote = null) {
+    const normalized = String(rawText || '').replace(/\r\n/g, '\n');
+    const lines = normalized.split('\n');
+    let title = fileName.replace(/\.md$/i, '');
+    let content = normalized;
+
+    if (lines.length > 0 && /^#\s+(.+)$/.test(lines[0])) {
+      title = lines[0].replace(/^#\s+/, '').trim() || title;
+      content = lines.slice(1).join('\n').replace(/^\n/, '');
+    }
+
+    content = content.replace(/\n$/, '');
+
+    return {
+      id: existingNote ? existingNote.id : `note_md_${fileName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+      title,
+      content,
+      fileName,
+      updatedAt: lastModified || Date.now(),
+      syncedToDisk: true
+    };
+  }
+
+  function updateFolderUI() {
+    if (folderStateUnlinked) folderStateUnlinked.classList.toggle('hidden', folderState !== 'unlinked');
+    if (folderStateNeedsPermission) folderStateNeedsPermission.classList.toggle('hidden', folderState !== 'needs_permission');
+    if (folderStateConnected) folderStateConnected.classList.toggle('hidden', folderState !== 'connected');
+    if (folderStateFallback) folderStateFallback.classList.toggle('hidden', folderState !== 'unsupported');
+
+    if (folderStatusBadge) {
+      folderStatusBadge.classList.remove('connected', 'pending');
+    }
+
+    if (folderState === 'connected' && localDirHandle) {
+      if (folderStatusTitle) folderStatusTitle.textContent = localDirHandle.name;
+      if (folderStatusSub) folderStatusSub.textContent = `${notes.length} arquivo(s) .md • Offline`;
+      if (folderStatusBadge) {
+        folderStatusBadge.textContent = '.MD Ativo';
+        folderStatusBadge.classList.add('connected');
+      }
+    } else if (folderState === 'needs_permission' && localDirHandle) {
+      if (folderStatusTitle) folderStatusTitle.textContent = localDirHandle.name;
+      if (folderStatusSub) folderStatusSub.textContent = 'Toque para liberar acesso local';
+      if (folderStatusBadge) {
+        folderStatusBadge.textContent = 'Reativar';
+        folderStatusBadge.classList.add('pending');
+      }
+    } else if (folderState === 'unsupported') {
+      if (folderStatusTitle) folderStatusTitle.textContent = 'Armazenamento Local';
+      if (folderStatusSub) folderStatusSub.textContent = 'Importe/exporte arquivos .md';
+      if (folderStatusBadge) folderStatusBadge.textContent = 'Offline';
+    } else {
+      if (folderStatusTitle) folderStatusTitle.textContent = 'Pasta Local (.md)';
+      if (folderStatusSub) folderStatusSub.textContent = 'Offline no dispositivo';
+      if (folderStatusBadge) folderStatusBadge.textContent = 'Offline';
+    }
+  }
+
+  async function checkDirPermission(handle, requestIfNeeded = false) {
+    if (!handle) return false;
+    try {
+      const current = await handle.queryPermission({ mode: 'readwrite' });
+      if (current === 'granted') return true;
+      if (requestIfNeeded) {
+        const requested = await handle.requestPermission({ mode: 'readwrite' });
+        return requested === 'granted';
+      }
+    } catch (e) {
+      return false;
+    }
+    return false;
+  }
+
+  async function writeNoteFileToDisk(note) {
+    if (!localDirHandle || folderState !== 'connected' || !note) return false;
+    try {
+      if (!note.fileName) {
+        note.fileName = noteTitleToFileName(note.title, notes, note.id);
+      }
+      const fileHandle = await localDirHandle.getFileHandle(note.fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(serializeNoteToMarkdown(note));
+      await writable.close();
+      const fileObj = await fileHandle.getFile();
+      note.updatedAt = fileObj.lastModified || Date.now();
+      note.syncedToDisk = true;
+      saveNotesToStorageLocalOnly();
+      return true;
+    } catch (err) {
+      console.warn('Erro ao gravar arquivo .md:', err);
+      return false;
+    }
+  }
+
+  async function deleteNoteFileFromDisk(note) {
+    if (!localDirHandle || folderState !== 'connected' || !note || !note.fileName) return;
+    try {
+      await localDirHandle.removeEntry(note.fileName);
+    } catch (err) {
+      // Arquivo já removido externamente ou inexistente
+    }
+  }
+
+  function syncNoteToLocalFolderDebounced(note) {
+    if (!localDirHandle || folderState !== 'connected' || !note) return;
+    clearTimeout(diskSaveTimer);
+    diskSaveTimer = setTimeout(async () => {
+      diskSaveTimer = null;
+      await writeNoteFileToDisk(note);
+      updateFolderUI();
+    }, 350);
   }
 
   function applyNotesToUI() {
@@ -831,163 +806,180 @@
       updateUI(parsed);
     }
     renderDrawerNotesList();
+    updateFolderUI();
   }
 
-  async function fetchCloudNotesOnLogin(options = {}) {
-    const initialSync = options.initialSync !== false;
-    if (!authSession || !authSession.token || isFetchingCloud) return;
-    if (!initialSync && (cloudSaveTimer || saveDebounceTimer || isPushingCloud)) return;
+  async function syncWithLocalFolder(options = {}) {
+    const { interactive = false, initialLoad = false } = options;
+    if (!localDirHandle || isSyncingFolder) return;
+    if (!initialLoad && (diskSaveTimer || saveDebounceTimer)) return;
 
-    isFetchingCloud = true;
-    setSyncStatus('syncing', 'Buscando notas...');
+    isSyncingFolder = true;
     try {
-      const res = await fetch(`${API_BASE}/api/notes`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${authSession.token}`
-        }
-      });
-
-      if (res.status === 401) {
-        saveAuthSession(null);
-        updateAuthUI(null);
-        showToast('Sessão expirada. Entre novamente para sincronizar.');
+      const granted = await checkDirPermission(localDirHandle, interactive);
+      if (!granted) {
+        folderState = 'needs_permission';
+        updateFolderUI();
         return;
       }
 
-      const data = await res.json();
-      if (res.ok && data.ok && Array.isArray(data.notes)) {
-        if (data.notes.length > 0) {
-          if (!initialSync) {
-            if (data.updatedAt && data.updatedAt <= lastCloudUpdatedAt) return;
-            notes = data.notes;
-            lastCloudUpdatedAt = data.updatedAt || Date.now();
-            saveNotesToStorageLocalOnly();
-            applyNotesToUI();
-          } else {
-            const localHasOnlyEmptyDefault = notes.length === 1 && (!notes[0].content || !notes[0].content.trim());
-            if (localHasOnlyEmptyDefault) {
-              notes = data.notes;
-              lastCloudUpdatedAt = data.updatedAt || Date.now();
-              saveNotesToStorageLocalOnly();
-              applyNotesToUI();
+      folderState = 'connected';
+      const diskFiles = [];
+      for await (const entry of localDirHandle.values()) {
+        if (entry.kind === 'file' && entry.name.toLowerCase().endsWith('.md')) {
+          const file = await entry.getFile();
+          const text = await file.text();
+          diskFiles.push({
+            fileName: entry.name,
+            text,
+            lastModified: file.lastModified
+          });
+        }
+      }
+
+      if (diskFiles.length === 0) {
+        for (const note of notes) {
+          note.fileName = note.fileName || noteTitleToFileName(note.title, notes, note.id);
+          await writeNoteFileToDisk(note);
+        }
+      } else {
+        const localHasOnlyEmptyDefault = notes.length === 1 && (!notes[0].content || !notes[0].content.trim());
+        if (initialLoad && localHasOnlyEmptyDefault) {
+          notes = diskFiles
+            .map((df) => parseMarkdownToNote(df.text, df.fileName, df.lastModified))
+            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          saveNotesToStorageLocalOnly();
+          applyNotesToUI();
+        } else {
+          let changed = false;
+          const diskByName = new Map(diskFiles.map((df) => [df.fileName.toLowerCase(), df]));
+
+          // Atualiza notas existentes ou adiciona arquivos .md criados externamente
+          for (const df of diskFiles) {
+            const localMatch = notes.find(
+              (n) =>
+                (n.fileName && n.fileName.toLowerCase() === df.fileName.toLowerCase()) ||
+                noteTitleToFileName(n.title, [n], n.id).toLowerCase() === df.fileName.toLowerCase()
+            );
+
+            if (!localMatch) {
+              notes.push(parseMarkdownToNote(df.text, df.fileName, df.lastModified));
+              changed = true;
+            } else if (df.lastModified > (localMatch.updatedAt || 0) + 500) {
+              const updated = parseMarkdownToNote(df.text, df.fileName, df.lastModified, localMatch);
+              localMatch.title = updated.title;
+              localMatch.content = updated.content;
+              localMatch.fileName = updated.fileName;
+              localMatch.updatedAt = updated.updatedAt;
+              localMatch.syncedToDisk = true;
+              changed = true;
             } else {
-              const mergedMap = new Map();
-              data.notes.forEach((cn) => mergedMap.set(cn.id, cn));
-              let localAddedOrNewer = false;
-              notes.forEach((ln) => {
-                if (!ln.content || !ln.content.trim()) return;
-                const existing = mergedMap.get(ln.id);
-                if (!existing || (ln.updatedAt || 0) > (existing.updatedAt || 0)) {
-                  mergedMap.set(ln.id, ln);
-                  localAddedOrNewer = true;
-                }
-              });
-              notes = Array.from(mergedMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-              if (notes.length === 0) notes = data.notes;
-              lastCloudUpdatedAt = data.updatedAt || Date.now();
-              saveNotesToStorageLocalOnly();
-              applyNotesToUI();
-              if (localAddedOrNewer) {
-                await pushNotesToCloud();
-              }
+              localMatch.fileName = df.fileName;
+              localMatch.syncedToDisk = true;
             }
           }
-          setSyncStatus('synced', 'Notas carregadas da nuvem');
-        } else if (initialSync && notes.some((n) => n.content && n.content.trim())) {
-          await pushNotesToCloud();
+
+          // Grava notas locais ainda não presentes na pasta
+          for (const ln of notes) {
+            if (!ln.content && notes.length > 1) continue;
+            const targetName = (ln.fileName || noteTitleToFileName(ln.title, notes, ln.id)).toLowerCase();
+            if (!diskByName.has(targetName) && !ln.syncedToDisk) {
+              await writeNoteFileToDisk(ln);
+              changed = true;
+            }
+          }
+
+          notes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          if (changed) {
+            saveNotesToStorageLocalOnly();
+            applyNotesToUI();
+          }
         }
       }
+
+      updateFolderUI();
     } catch (err) {
-      console.warn('Erro ao carregar notas da nuvem:', err);
-      setSyncStatus('offline', 'Off-line (usando notas locais)');
+      console.warn('Erro ao sincronizar pasta local:', err);
+      showToast('Não foi possível acessar a pasta local.');
     } finally {
-      isFetchingCloud = false;
+      isSyncingFolder = false;
     }
   }
 
-  async function pushNotesToCloud() {
-    if (!authSession || !authSession.token) return;
-    isPushingCloud = true;
-    setSyncStatus('syncing', 'Salvando na nuvem...');
+  async function pickLocalFolder() {
+    if (!hasFileSystemAccess()) {
+      folderState = 'unsupported';
+      updateFolderUI();
+      showToast('Seu navegador não suporta acesso direto a pastas. Use Importar/Exportar .md.');
+      return;
+    }
+
     try {
-      const res = await fetch(`${API_BASE}/api/notes`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authSession.token}`
-        },
-        body: JSON.stringify({ notes })
+      const dirHandle = await window.showDirectoryPicker({
+        id: 'capri-notas-markdown',
+        mode: 'readwrite'
       });
-
-      if (res.status === 401) {
-        saveAuthSession(null);
-        updateAuthUI(null);
-        showToast('Sessão expirada. Entre novamente para sincronizar.');
-        return;
-      }
-
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        lastCloudUpdatedAt = data.savedAt || Date.now();
-        setSyncStatus('synced', 'Sincronizado na nuvem');
-      } else {
-        setSyncStatus('offline', 'Erro ao salvar na nuvem');
-      }
+      localDirHandle = dirHandle;
+      notes.forEach((n) => { n.syncedToDisk = false; });
+      await saveStoredDirHandle(dirHandle);
+      await syncWithLocalFolder({ interactive: true, initialLoad: true });
+      showToast(`Pasta "${dirHandle.name}" conectada em Markdown (.md)!`);
     } catch (err) {
-      setSyncStatus('offline', 'Off-line (salvo local)');
-    } finally {
-      isPushingCloud = false;
+      if (err && err.name !== 'AbortError') {
+        console.warn('Erro ao selecionar pasta:', err);
+        showToast('Erro ao abrir seletor de pastas.');
+      }
     }
   }
 
-  function syncNotesToCloudDebounced() {
-    if (!authSession || !authSession.token) return;
-    clearTimeout(cloudSaveTimer);
-    setSyncStatus('syncing', 'Salvando...');
-    cloudSaveTimer = setTimeout(() => {
-      cloudSaveTimer = null;
-      pushNotesToCloud();
-    }, 600);
+  async function reconnectLocalFolder() {
+    if (!localDirHandle) return pickLocalFolder();
+    await syncWithLocalFolder({ interactive: true, initialLoad: true });
+    if (folderState === 'connected') {
+      showToast(`Pasta "${localDirHandle.name}" reativada!`);
+    }
   }
 
-  function handleSignOut() {
-    closeUserProfileModal();
-    clearTimeout(cloudSaveTimer);
-    cloudSaveTimer = null;
-    lastCloudUpdatedAt = 0;
-    saveAuthSession(null);
-    updateAuthUI(null);
-    showToast('Desconectado. Suas notas continuam salvas no dispositivo.');
+  async function unlinkLocalFolder() {
+    clearTimeout(diskSaveTimer);
+    diskSaveTimer = null;
+    localDirHandle = null;
+    notes.forEach((n) => { delete n.syncedToDisk; });
+    saveNotesToStorageLocalOnly();
+    await removeStoredDirHandle();
+    folderState = hasFileSystemAccess() ? 'unlinked' : 'unsupported';
+    updateFolderUI();
+    showToast('Pasta desvinculada. As notas permanecem salvas offline no navegador.');
   }
 
-  function initCloudSession() {
-    authSession = getStoredAuthSession();
-    updateAuthUI(authSession);
-    if (authSession && authSession.token) {
-      fetchCloudNotesOnLogin({ initialSync: true });
+  async function initLocalVault() {
+    loadLocalProfile();
+
+    if (!hasFileSystemAccess()) {
+      folderState = 'unsupported';
+      updateFolderUI();
+      return;
+    }
+
+    const storedHandle = await getStoredDirHandle();
+    if (storedHandle) {
+      localDirHandle = storedHandle;
+      await syncWithLocalFolder({ interactive: false, initialLoad: true });
+    } else {
+      folderState = 'unlinked';
+      updateFolderUI();
     }
 
     window.addEventListener('focus', () => {
-      if (authSession && authSession.token) {
-        fetchCloudNotesOnLogin({ initialSync: false });
+      if (localDirHandle && folderState === 'connected') {
+        syncWithLocalFolder({ interactive: false, initialLoad: false });
       }
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && authSession && authSession.token) {
-        fetchCloudNotesOnLogin({ initialSync: false });
+      if (!document.hidden && localDirHandle && folderState === 'connected') {
+        syncWithLocalFolder({ interactive: false, initialLoad: false });
       }
     });
-    window.addEventListener('online', () => {
-      if (authSession && authSession.token) {
-        fetchCloudNotesOnLogin({ initialSync: true });
-      }
-    });
-    setInterval(() => {
-      if (!document.hidden && authSession && authSession.token) {
-        fetchCloudNotesOnLogin({ initialSync: false });
-      }
-    }, 15000);
   }
 
   let saveDebounceTimer = null;
@@ -1071,11 +1063,13 @@
       id: 'note_' + Date.now(),
       title: cleanTitle,
       content: '',
+      fileName: noteTitleToFileName(cleanTitle),
       updatedAt: Date.now()
     };
 
     notes.unshift(newNote);
-    saveNotesToStorage();
+    saveNotesToStorageLocalOnly();
+    writeNoteFileToDisk(newNote).then(() => updateFolderUI());
     switchNote(newNote.id);
     editor.focus();
     showToast(`Nota "${cleanTitle}" criada!`);
@@ -1122,15 +1116,18 @@
       duplicatedContent = preserved.join('\n');
     }
 
+    const dupTitle = newTitle.trim() || 'Cópia ' + current.title;
     const newNote = {
       id: 'note_' + Date.now(),
-      title: newTitle.trim() || 'Cópia ' + current.title,
+      title: dupTitle,
       content: duplicatedContent || current.content,
+      fileName: noteTitleToFileName(dupTitle),
       updatedAt: Date.now()
     };
 
     notes.unshift(newNote);
-    saveNotesToStorage();
+    saveNotesToStorageLocalOnly();
+    writeNoteFileToDisk(newNote).then(() => updateFolderUI());
     switchNote(newNote.id);
     showToast(`Mês duplicado como "${newNote.title}"!`);
   }
@@ -1144,7 +1141,8 @@
     if (!confirm(`Deseja realmente excluir a nota "${note ? note.title : ''}"?`)) return;
 
     notes = notes.filter((n) => n.id !== noteId);
-    saveNotesToStorage();
+    saveNotesToStorageLocalOnly();
+    deleteNoteFileFromDisk(note).then(() => updateFolderUI());
 
     if (currentNoteId === noteId) {
       switchNote(notes[0].id);
@@ -1166,7 +1164,65 @@
       });
   }
 
-  // --- Backup e Restauração JSON ---
+  // --- Exportação / Importação Markdown (.md) e Backup JSON ---
+
+  function exportCurrentMarkdown() {
+    const active = getActiveNote();
+    if (!active) return;
+    const mdText = serializeNoteToMarkdown(active);
+    const fileName = active.fileName || noteTitleToFileName(active.title, notes, active.id);
+    const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.href = url;
+    downloadAnchor.download = fileName;
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Arquivo "${fileName}" exportado em Markdown!`);
+  }
+
+  async function importMarkdownFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    let importedCount = 0;
+    let lastImportedId = null;
+
+    for (const file of Array.from(fileList)) {
+      try {
+        const text = await file.text();
+        const fileName = file.name.endsWith('.md') ? file.name : `${file.name.replace(/\.[^.]+$/, '')}.md`;
+        const existing = notes.find(
+          (n) => (n.fileName && n.fileName.toLowerCase() === fileName.toLowerCase()) ||
+                 noteTitleToFileName(n.title, [n], n.id).toLowerCase() === fileName.toLowerCase()
+        );
+        const parsedNote = parseMarkdownToNote(text, fileName, file.lastModified || Date.now(), existing);
+
+        if (existing) {
+          existing.title = parsedNote.title;
+          existing.content = parsedNote.content;
+          existing.fileName = parsedNote.fileName;
+          existing.updatedAt = parsedNote.updatedAt;
+          await writeNoteFileToDisk(existing);
+          lastImportedId = existing.id;
+        } else {
+          notes.unshift(parsedNote);
+          await writeNoteFileToDisk(parsedNote);
+          lastImportedId = parsedNote.id;
+        }
+        importedCount++;
+      } catch (err) {
+        console.warn('Erro ao importar arquivo Markdown:', file.name, err);
+      }
+    }
+
+    if (importedCount > 0) {
+      saveNotesToStorageLocalOnly();
+      if (lastImportedId) switchNote(lastImportedId);
+      updateFolderUI();
+      showToast(`${importedCount} arquivo(s) Markdown importado(s)!`);
+    }
+  }
 
   function exportBackupJSON() {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(notes, null, 2));
@@ -1183,16 +1239,23 @@
 
   function importBackupJSON(file) {
     const reader = new FileReader();
-    reader.onload = function (e) {
+    reader.onload = async function (e) {
       try {
         const imported = JSON.parse(e.target.result);
         if (!Array.isArray(imported)) {
           throw new Error('Formato inválido.');
         }
         if (confirm(`Importar ${imported.length} nota(s) do arquivo? Seus dados atuais serão substituídos pelo backup.`)) {
-          notes = imported;
-          saveNotesToStorage();
+          notes = imported.map((n) => ({
+            ...n,
+            fileName: n.fileName || noteTitleToFileName(n.title, imported, n.id)
+          }));
+          saveNotesToStorageLocalOnly();
+          for (const n of notes) {
+            await writeNoteFileToDisk(n);
+          }
           switchNote(notes[0].id);
+          updateFolderUI();
           showToast('Backup restaurado com sucesso!');
         }
       } catch (err) {
@@ -1293,6 +1356,16 @@
       copyCleanText();
     });
 
+    safeOn(qmenuExportMd, 'click', () => {
+      closeQuickMenu();
+      exportCurrentMarkdown();
+    });
+
+    safeOn(qmenuImportMd, 'click', () => {
+      closeQuickMenu();
+      if (fileInputMarkdown) fileInputMarkdown.click();
+    });
+
     safeOn(qmenuExport, 'click', () => {
       closeQuickMenu();
       exportBackupJSON();
@@ -1309,6 +1382,13 @@
     safeOn(fileInputBackup, 'change', (e) => {
       if (e.target.files && e.target.files[0]) {
         importBackupJSON(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    safeOn(fileInputMarkdown, 'change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        importMarkdownFiles(e.target.files);
         e.target.value = '';
       }
     });
@@ -1364,53 +1444,31 @@
       if (e.key === 'Enter' && btnConfirmDup) btnConfirmDup.click();
     });
 
-    // Autenticação Google / Gmail (3 Etapas) & Perfil
-    safeOn(btnKimiGoogleAuth, 'click', openGoogleModal);
-    safeOn(btnCancelGoogleModal, 'click', closeGoogleModal);
-    safeOn(btnStep1Next, 'click', handleStep1Next);
-    safeOn(inputGoogleEmail, 'keydown', (e) => {
-      if (e.key === 'Enter') handleStep1Next();
+    // Pasta Local (.md Markdown) & Perfil Local (100% Offline)
+    safeOn(btnPickLocalFolder, 'click', pickLocalFolder);
+    safeOn(btnReconnectLocalFolder, 'click', reconnectLocalFolder);
+    safeOn(btnChangeFolderFromPrompt, 'click', pickLocalFolder);
+    safeOn(btnUnlinkFolderFromPrompt, 'click', unlinkLocalFolder);
+    safeOn(btnSyncLocalFolder, 'click', async () => {
+      await syncWithLocalFolder({ interactive: true, initialLoad: false });
+      showToast('Pasta local sincronizada!');
     });
+    safeOn(btnChangeLocalFolder, 'click', pickLocalFolder);
+    safeOn(btnUnlinkLocalFolder, 'click', unlinkLocalFolder);
+    safeOn(btnFallbackImportMd, 'click', () => {
+      if (fileInputMarkdown) fileInputMarkdown.click();
+    });
+    safeOn(btnFallbackExportMd, 'click', exportCurrentMarkdown);
 
-    safeOn(btnStep2Back, 'click', () => setGoogleStep(1));
-    safeOn(btnStep2Next, 'click', handleStep2Next);
-    safeOn(inputGooglePin, 'keydown', (e) => {
-      if (e.key === 'Enter') handleStep2Next();
-    });
-
-    safeOn(btnStep3Back, 'click', () => setGoogleStep(2));
-    safeOn(btnConfirmGoogleModal, 'click', handleGoogleConnectSubmit);
-    safeOn(inputStep3Username, 'keydown', (e) => {
-      if (e.key === 'Enter') handleGoogleConnectSubmit();
-    });
-
-    setupPresetGrid(step3AvatarPresets, (avatar) => {
-      selectedStep3Avatar = avatar;
-      renderAvatarElement(step3AvatarPreview, avatar);
-    });
-    setupAvatarUpload(fileAvatarStep3, (dataUrl) => {
-      selectedStep3Avatar = dataUrl;
-      renderAvatarElement(step3AvatarPreview, dataUrl);
-      if (step3AvatarPresets) {
-        step3AvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((b) => b.classList.remove('active'));
-      }
-    });
-
-    // Perfil do Usuário (aberto ao clicar no nome/ícone no hambúrguer)
     safeOn(btnOpenUserProfile, 'click', openUserProfileModal);
     safeOn(btnCloseProfileModal, 'click', closeUserProfileModal);
     safeOn(btnSaveProfile, 'click', handleSaveProfile);
-    safeOn(btnSignOutProfile, 'click', handleSignOut);
+    safeOn(inputProfileUsername, 'keydown', (e) => {
+      if (e.key === 'Enter') handleSaveProfile();
+    });
     setupPresetGrid(profileAvatarPresets, (avatar) => {
       selectedProfileAvatar = avatar;
       renderAvatarElement(profileCurrentAvatar, avatar);
-    });
-    setupAvatarUpload(fileAvatarProfile, (dataUrl) => {
-      selectedProfileAvatar = dataUrl;
-      renderAvatarElement(profileCurrentAvatar, dataUrl);
-      if (profileAvatarPresets) {
-        profileAvatarPresets.querySelectorAll('.avatar-choice-btn').forEach((b) => b.classList.remove('active'));
-      }
     });
   }
 
@@ -1449,8 +1507,8 @@
     // Ativa a nota atual
     switchNote(currentNoteId);
 
-    // Inicializa sessão de nuvem Capri
-    initCloudSession();
+    // Inicializa cofre local em pasta (.md) e perfil offline
+    initLocalVault();
   }
 
   // Start

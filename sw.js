@@ -1,5 +1,5 @@
-// sw.js - Service Worker para funcionamento 100% off-line (PWA)
-const CACHE_NAME = 'capri-v23';
+// sw.js - Service Worker do Capri para funcionamento 100% off-line (sem dependência de servidor)
+const CACHE_NAME = 'capri-v24';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,7 +8,6 @@ const ASSETS_TO_CACHE = [
   './manifest.json',
   './assets/globe-art.png',
   './assets/capri-brand.png',
-  './assets/padlock-emerald.png',
   './assets/avatars/avatar-1.jpg',
   './assets/avatars/avatar-2.jpg',
   './assets/avatars/avatar-3.jpg',
@@ -23,38 +22,37 @@ const ASSETS_TO_CACHE = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
+    caches.keys().then((keys) =>
+      Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
-            console.log('[SW] Removendo cache antigo:', key);
             return caches.delete(key);
           }
         })
-      );
-    }).then(() => self.clients.claim())
+      )
+    ).then(() => self.clients.claim())
   );
 });
 
-// Estratégia Network First com fallback para cache:
-// Garante que qualquer atualização no código seja carregada imediatamente quando online,
-// e garante funcionamento 100% off-line quando desconectado.
+// Network-first com timeout curto e fallback imediato para cache (100% funcional offline)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  // Bypassa requisições de API para nunca salvar dados de usuários no cache de estáticos
-  if (event.request.url.includes('/api/')) return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 1500);
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { signal: controller.signal })
       .then((networkResponse) => {
+        clearTimeout(timeoutId);
         if (networkResponse && networkResponse.status === 200) {
           const responseToCache = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -64,7 +62,8 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
+        clearTimeout(timeoutId);
+        return caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
           if (cachedResponse) return cachedResponse;
           if (event.request.mode === 'navigate') {
             return caches.match('./index.html');
