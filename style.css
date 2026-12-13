@@ -90,9 +90,14 @@ html, body {
 
 .icon-btn:disabled,
 .history-btn:disabled {
-  opacity: 0.28;
+  color: var(--text-muted);
+  opacity: 0.35;
   cursor: default;
   pointer-events: none;
+}
+
+.history-btn {
+  color: var(--text-main);
 }
 
 .top-left {
@@ -149,6 +154,12 @@ html, body {
 
 .editor-summary-pill:active {
   transform: scale(0.96);
+}
+
+.editor-summary-pill.neutral {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
 }
 
 .editor-summary-pill.negative {
@@ -305,8 +316,16 @@ html, body {
 }
 
 .capri-sec-header {
-  color: #34d399;
+  color: #fbbf24;
   font-weight: 600;
+}
+
+.capri-sec-header.income {
+  color: #34d399;
+}
+
+.capri-sec-header.expense {
+  color: #fbbf24;
 }
 
 .capri-green,
@@ -524,7 +543,7 @@ html, body {
 }
 
 .category-total {
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -616,18 +635,13 @@ html, body {
   white-space: nowrap;
 }
 
-.item-paid-badge {
+.item-paid-check {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1.5px 7px;
-  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.45);
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
   flex-shrink: 0;
 }
 
@@ -643,13 +657,17 @@ html, body {
 .category-item-val .val-prefix,
 .category-item-val .val-dec,
 .hero-value .val-prefix,
-.hero-value .val-dec,
+.hero-value .val-dec {
+  opacity: 0.65;
+  font-weight: 500;
+}
+
 .metric-value .val-prefix,
 .metric-value .val-dec,
 .category-total .val-prefix,
 .category-total .val-dec {
-  opacity: 0.65;
-  font-weight: 500;
+  opacity: 0.78;
+  font-weight: 600;
 }
 
 /* Drawer (Menu Lateral) */
@@ -1127,7 +1145,7 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* Subtítulo em formato de pill idêntico à referência */
+/* Subtítulo em formato de pill com cor semântica (=0 neutro, >0 verde, <0 coral) */
 .note-item-sub {
   display: inline-flex;
   align-items: center;
@@ -1135,14 +1153,26 @@ html, body {
   gap: 5px;
   font-size: 11px;
   font-weight: 600;
-  color: #34d399;
+  color: var(--text-muted);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 9999px;
   padding: 2.5px 9px;
   box-shadow: none;
+}
+
+.note-item-sub.positive {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.note-item-sub.negative {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.25);
 }
 
 .note-item-del {

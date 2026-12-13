@@ -160,6 +160,21 @@
 
   const EDITOR_SYNTAX_RE = /(?:\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\/)|(?:^(\/\/[^\n]*)$)|(?:^(-> [^\n]*)$)/gm;
 
+  function isIncomeSectionName(name) {
+    const norm = String(name || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return norm === 'recebido' || norm === 'receita' || norm === 'receitas' || norm === 'entradas';
+  }
+
+  function isIncomeSectionLine(lineText) {
+    const m = String(lineText || '').match(/^->\s*([^(]+?)(?:\s*\(.*)?$/);
+    if (!m) return false;
+    return isIncomeSectionName(stripGreenMarkers(m[1]));
+  }
+
   function hasUnconvertedGreenSyntax(root, rawText = '') {
     if (!root) return false;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
@@ -176,7 +191,10 @@
       if (!(el.textContent || '').startsWith('//')) return true;
     }
     for (const el of root.querySelectorAll('.capri-sec-header')) {
-      if (!(el.textContent || '').startsWith('-> ')) return true;
+      const txt = el.textContent || '';
+      if (!txt.startsWith('-> ')) return true;
+      const shouldBeIncome = isIncomeSectionLine(txt);
+      if (el.classList.contains('income') !== shouldBeIncome) return true;
     }
 
     const lines = String(rawText || '').split('\n');
@@ -347,9 +365,13 @@
 
         checkTargets(innerTn, innerAbsStart, innerAbsEnd, true, m.index, m.index + fullMatch.length);
       } else {
-        // //comando ou -> Seção (preserva texto exato, aplicando classe sutil)
+        // //comando ou -> Seção (preserva texto exato, aplicando classe sutil por semântica)
         const span = document.createElement('span');
-        span.className = m[2] !== undefined ? 'capri-slash-hint' : 'capri-sec-header';
+        if (m[2] !== undefined) {
+          span.className = 'capri-slash-hint';
+        } else {
+          span.className = isIncomeSectionLine(m[0]) ? 'capri-sec-header income' : 'capri-sec-header expense';
+        }
         const innerTn = document.createTextNode(m[0]);
         span.appendChild(innerTn);
         frag.appendChild(span);
@@ -517,8 +539,7 @@
 
     for (const s of sections) {
       totalGeral += s.total;
-      const norm = s.cleanName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      if (norm === 'recebido' || norm === 'receita' || norm === 'receitas' || norm === 'entradas') {
+      if (isIncomeSectionName(s.cleanName)) {
         hasRecebido = true;
         totalRecebido += s.total;
       } else {
@@ -560,6 +581,7 @@
       if (prefixEl) prefixEl.textContent = 'Saldo:';
       const displayVal = sum.hasRecebido ? sum.saldoLiquido : sum.totalGeral;
       editorSummaryPillValue.textContent = `R$ ${formatBRL(displayVal)}`;
+      editorSummaryPill.classList.toggle('neutral', displayVal === 0);
       editorSummaryPill.classList.toggle('negative', sum.hasRecebido && sum.saldoLiquido < 0);
     }
 
@@ -639,7 +661,7 @@
 
     const cardsHTML = parsedData.sections.map((sec, idx) => {
       const norm = sec.cleanName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const isIncome = norm === 'recebido' || norm === 'receita' || norm === 'receitas' || norm === 'entradas';
+      const isIncome = isIncomeSectionName(sec.cleanName);
       const pct = isIncome ? 100 : Math.min(100, Math.round((sec.total / totalDespesas) * 100));
       const kindClass = isIncome ? 'income' : 'expense';
       const secKey = `${noteKeyPrefix}::${idx}::${norm}`;
@@ -649,7 +671,7 @@
         <div class="category-item-row">
           <div class="category-item-desc-wrap">
             <span class="category-item-desc">${escapeHTML(it.desc)}</span>
-            ${it.isPaid ? '<span class="item-paid-badge" title="Item marcado com /v/">✓ Pago</span>' : ''}
+            ${it.isPaid ? '<span class="item-paid-check" title="Item marcado com /v/">✓</span>' : ''}
           </div>
           <span class="category-item-val">${formatBRLPartsHTML(it.val)}</span>
         </div>
@@ -1650,17 +1672,18 @@
       const item = document.createElement('div');
       item.className = `note-item ${note.id === currentNoteId ? 'active' : ''}`;
 
-      // Extrai somatório rápido da nota com prefixo padronizado "Saldo:"
+      // Extrai somatório rápido da nota com prefixo padronizado "Saldo:" e cor semântica
       const parsed = processDocument(note.content, 0, 0);
       const displayVal = parsed.summary.hasRecebido
         ? parsed.summary.saldoLiquido
         : parsed.summary.totalGeral;
       const sumText = `Saldo: R$ ${formatBRL(displayVal)}`;
+      const subTone = displayVal > 0 ? 'positive' : (displayVal < 0 ? 'negative' : 'neutral');
 
       item.innerHTML = `
         <div class="note-item-info">
           <span class="note-item-title">${escapeHTML(note.title)}</span>
-          <span class="note-item-sub">${sumText}</span>
+          <span class="note-item-sub ${subTone}">${sumText}</span>
         </div>
         ${
           notes.length > 1
