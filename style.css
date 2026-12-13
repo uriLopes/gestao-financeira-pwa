@@ -120,6 +120,21 @@ html, body {
   margin-right: 10px;
 }
 
+.header-title-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.header-folder-label {
+  display: none;
+}
+
+.mobile-bottom-dock {
+  display: none;
+}
+
 .note-title {
   flex: 1;
   min-width: 0;
@@ -206,7 +221,22 @@ html, body {
     gap: 6px;
     margin-right: 6px;
   }
-  .note-title {
+  .header-title-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.header-folder-label {
+  display: none;
+}
+
+.mobile-bottom-dock {
+  display: none;
+}
+
+.note-title {
     font-size: 15px;
   }
   .top-actions {
@@ -1738,13 +1768,77 @@ html, body {
   to { opacity: 1; fill: #10b981; }
 }
 
-/* --- Calibração de Contraste AMOLED para Mobile (sem alterar Desktop) --- */
+/* --- Estética Industrial Matte para Mobile (sem alterar Desktop) --- */
 @media (max-width: 768px) {
+  .app-container,
+  .main-content,
+  .editor-wrapper,
   .drawer {
-    background-color: #0B0B0D;
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    background-color: #000000;
   }
 
+  .drawer {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* 2. Cabeçalho Superior em dois níveis + linha divisória */
+  .top-bar {
+    height: auto;
+    min-height: 62px;
+    padding: 10px 14px;
+    background-color: #000000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .top-left {
+    gap: 12px;
+    margin-right: 10px;
+  }
+
+  .header-folder-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #8E8E93;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .note-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #F4F4F5;
+    line-height: 1.3;
+  }
+
+  /* Remove desfazer/refazer e Balanço/Editar do header mobile (vão para o dock) */
+  .top-actions .history-btn,
+  .top-actions .view-toggle-pill {
+    display: none;
+  }
+
+  /* Botões circulares 40x40 do header e pílulas matte (#242427) */
+  #btnMenu,
+  #btnMore {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #242427;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #E4E4E7;
+    flex-shrink: 0;
+  }
+
+  #btnMenu:active,
+  #btnMore:active {
+    background-color: #2D2D31;
+  }
+
+  /* 1. Superfícies Matte Planas (#141416) */
   .account-square-card,
   .account-square-card.logged-in,
   .note-item,
@@ -1752,23 +1846,147 @@ html, body {
   .category-card,
   .modal-card,
   .profile-modal-card {
-    background: linear-gradient(180deg, #27272C 0%, #1E1E22 100%);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: #141416;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
   }
 
   .note-item.active {
-    background: linear-gradient(180deg, #27272C 0%, #1E1E22 100%);
-    border-color: rgba(255, 255, 255, 0.30);
+    background: #141416;
+    border-color: rgba(255, 255, 255, 0.16);
   }
 
   .note-item-sub,
   .text-btn,
   .hero-badge,
   .hero-badge.positive,
-  .hero-badge.negative,
-  .view-toggle-pill,
-  .history-btn {
-    background-color: #323238;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+  .hero-badge.negative {
+    background-color: #242427;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .text-btn,
+  .note-item-sub {
+    color: #E4E4E7;
+  }
+
+  .hero-ratio-track,
+  .category-progress-bar {
+    background-color: #242427;
+  }
+
+  /* 4. Tipografia industrial & cores pontuais */
+  .section-title,
+  .hero-label,
+  .category-title,
+  .category-title.income,
+  .category-title.expense {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #E4E4E7;
+  }
+
+  .category-item-row {
+    padding: 13px 0;
+  }
+
+  .category-item-row:last-child {
+    padding-bottom: 4px;
+  }
+
+  .category-item-desc {
+    color: #8E8E93;
+  }
+
+  .category-item-val {
+    color: #F4F4F5;
+  }
+
+  /* Espaço extra para não encostar atrás do dock flutuante */
+  .editor-textarea {
+    padding: 20px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cards-container {
+    padding: 18px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 3. Dock Flutuante Inferior (pílula tátil) */
+  .mobile-bottom-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 9999px;
+    background: rgba(24, 24, 27, 0.90);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+  }
+
+  .dock-circle-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #E4E4E7;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .dock-circle-btn:active {
+    transform: scale(0.95);
+    background-color: #323236;
+  }
+
+  .dock-circle-btn:disabled {
+    color: #52525B;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .dock-pill-btn {
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 9999px;
+    background-color: #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #E4E4E7;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .dock-pill-btn:active {
+    transform: scale(0.96);
+    background-color: #323236;
+  }
+
+  .dock-pill-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
   }
 }

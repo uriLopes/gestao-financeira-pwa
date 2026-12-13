@@ -59,6 +59,12 @@
   const editorSummaryPillValue = document.getElementById('editorSummaryPillValue');
   const btnUndo = document.getElementById('btnUndo');
   const btnRedo = document.getElementById('btnRedo');
+  const btnUndoMobile = document.getElementById('btnUndoMobile');
+  const btnRedoMobile = document.getElementById('btnRedoMobile');
+  const btnToggleViewMobile = document.getElementById('btnToggleViewMobile');
+  const mobileDockBalancoMode = document.getElementById('mobileDockBalancoMode');
+  const mobileDockEditMode = document.getElementById('mobileDockEditMode');
+  const headerFolderLabel = document.getElementById('headerFolderLabel');
   const btnMore = document.getElementById('btnMore');
   const quickMenuDropdown = document.getElementById('quickMenuDropdown');
   const qmenuNewNote = document.getElementById('qmenuNewNote');
@@ -744,6 +750,14 @@
       btnRedo.disabled = !canRedo;
       btnRedo.classList.toggle('hidden', isCards);
     }
+    if (btnUndoMobile) {
+      btnUndoMobile.disabled = !canUndo;
+      btnUndoMobile.classList.toggle('hidden', isCards);
+    }
+    if (btnRedoMobile) {
+      btnRedoMobile.disabled = !canRedo;
+      btnRedoMobile.classList.toggle('hidden', isCards);
+    }
   }
 
   function recordHistorySnapshot(text, selStart, selEnd, forceNew = false) {
@@ -1248,14 +1262,20 @@
   }
 
   function updateFolderUI() {
+    let folderDisplayName = 'Pasta Local';
+    if ((folderState === 'connected' || folderState === 'needs_permission') && localDirHandle) {
+      folderDisplayName = localDirHandle.name;
+    } else if (folderState === 'unsupported') {
+      folderDisplayName = 'Armazenamento .md';
+    }
+
     if (drawerFolderName) {
-      if ((folderState === 'connected' || folderState === 'needs_permission') && localDirHandle) {
-        drawerFolderName.textContent = localDirHandle.name;
-      } else if (folderState === 'unsupported') {
-        drawerFolderName.textContent = 'Armazenamento .md';
-      } else {
-        drawerFolderName.textContent = 'Pasta Local';
-      }
+      drawerFolderName.textContent = folderDisplayName;
+    }
+    if (headerFolderLabel) {
+      headerFolderLabel.textContent = (folderState === 'connected' || folderState === 'needs_permission') && localDirHandle
+        ? localDirHandle.name
+        : 'Cofre Local';
     }
 
     if (folderStateUnlinked) folderStateUnlinked.classList.toggle('hidden', folderState !== 'unlinked');
@@ -1940,6 +1960,8 @@
       cardsView.classList.add('active');
       if (toggleViewSaldoMode) toggleViewSaldoMode.classList.add('hidden');
       if (toggleViewEditMode) toggleViewEditMode.classList.remove('hidden');
+      if (mobileDockBalancoMode) mobileDockBalancoMode.classList.add('hidden');
+      if (mobileDockEditMode) mobileDockEditMode.classList.remove('hidden');
       if (btnToggleView) btnToggleView.title = 'Voltar para o Editor';
       // Processa e atualiza cards
       const parsed = processDocument(getEditorText(), 0, 0);
@@ -1950,6 +1972,8 @@
       editorView.classList.add('active');
       if (toggleViewEditMode) toggleViewEditMode.classList.add('hidden');
       if (toggleViewSaldoMode) toggleViewSaldoMode.classList.remove('hidden');
+      if (mobileDockEditMode) mobileDockEditMode.classList.add('hidden');
+      if (mobileDockBalancoMode) mobileDockBalancoMode.classList.remove('hidden');
       if (btnToggleView) btnToggleView.title = 'Abrir Balanço do Mês';
       editor.focus();
     }
@@ -1975,9 +1999,12 @@
     });
     safeOn(btnUndo, 'click', undoEditorAction);
     safeOn(btnRedo, 'click', redoEditorAction);
+    safeOn(btnUndoMobile, 'click', undoEditorAction);
+    safeOn(btnRedoMobile, 'click', redoEditorAction);
 
-    // Alternar Visão no Header (Saldo <-> Editar)
+    // Alternar Visão no Header e no Dock Mobile
     safeOn(btnToggleView, 'click', toggleView);
+    safeOn(btnToggleViewMobile, 'click', toggleView);
 
     // Acordeão dos cards no Balanço do Mês
     safeOn(cardsList, 'click', (e) => {
