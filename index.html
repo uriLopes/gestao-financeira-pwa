@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=11.0">
+  <link rel="stylesheet" href="style.css?v=12.0">
 </head>
 <body>
   <div id="app" class="app-container">
@@ -148,53 +148,17 @@
             </button>
           </div>
 
-          <!-- Controle da Pasta Local do Dispositivo (.md) -->
-          <div id="drawerFolderCard" class="account-square-card folder-card">
-            <div class="folder-card-header">
-              <div class="folder-card-title-wrap">
-                <span class="folder-card-icon">📁</span>
-                <div class="folder-card-texts">
-                  <span id="folderStatusTitle" class="folder-status-title">Pasta Local (.md)</span>
-                  <span id="folderStatusSub" class="folder-status-sub">Offline no dispositivo</span>
-                </div>
+          <!-- Pasta Local (.md): Apenas Ícone e Nome -->
+          <div id="drawerFolderCard" class="account-square-card logged-in">
+            <button id="btnOpenFolderModal" class="drawer-user-card-btn" title="Gerenciar pasta local (.md)">
+              <div class="drawer-folder-icon-wrap">
+                <img src="assets/folder-emerald.png" alt="Pasta" class="drawer-folder-img">
               </div>
-              <span id="folderStatusBadge" class="folder-pill-badge">Offline</span>
-            </div>
-
-            <!-- Estado: Não vinculado ou precisa selecionar pasta -->
-            <div id="folderStateUnlinked" class="folder-actions-row">
-              <button id="btnPickLocalFolder" class="folder-primary-btn" title="Escolher pasta local no dispositivo">
-                Selecionar Pasta (.md)
-              </button>
-            </div>
-
-            <!-- Estado: Pasta salva no IndexedDB aguardando clique para reativar -->
-            <div id="folderStateNeedsPermission" class="folder-actions-col hidden">
-              <button id="btnReconnectLocalFolder" class="folder-primary-btn" title="Autorizar leitura e gravação na pasta">
-                Reativar Pasta
-              </button>
-              <div class="folder-secondary-actions">
-                <button id="btnChangeFolderFromPrompt" class="folder-mini-btn">Trocar</button>
-                <button id="btnUnlinkFolderFromPrompt" class="folder-mini-btn danger">Desvincular</button>
-              </div>
-            </div>
-
-            <!-- Estado: Pasta conectada e sincronizando arquivos .md -->
-            <div id="folderStateConnected" class="folder-actions-col hidden">
-              <div class="folder-secondary-actions">
-                <button id="btnSyncLocalFolder" class="folder-mini-btn success">Sincronizar .md</button>
-                <button id="btnChangeLocalFolder" class="folder-mini-btn">Trocar</button>
-                <button id="btnUnlinkLocalFolder" class="folder-mini-btn danger">Desvincular</button>
-              </div>
-            </div>
-
-            <!-- Fallback para navegadores sem File System Access API -->
-            <div id="folderStateFallback" class="folder-actions-col hidden">
-              <div class="folder-secondary-actions">
-                <button id="btnFallbackImportMd" class="folder-mini-btn success">Importar .md</button>
-                <button id="btnFallbackExportMd" class="folder-mini-btn">Exportar .md</button>
-              </div>
-            </div>
+              <span id="drawerFolderName" class="drawer-user-name">Pasta Local</span>
+              <svg class="drawer-user-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -324,11 +288,56 @@
       </div>
     </div>
 
+    <!-- Modal: Pasta Local (.md) -->
+    <div id="modalLocalFolder" class="modal-overlay hidden">
+      <div class="modal-card profile-modal-card">
+        <div class="profile-modal-header">
+          <div class="profile-modal-avatar folder-modal-icon-box">
+            <img src="assets/folder-emerald.png" alt="Pasta Local">
+          </div>
+          <div class="profile-modal-intro">
+            <h3 id="folderStatusTitle" class="modal-title" style="margin-bottom: 2px;">Pasta Local (.md)</h3>
+            <span id="folderStatusSub" class="profile-email-tag">Offline no dispositivo</span>
+          </div>
+          <span id="folderStatusBadge" class="folder-pill-badge">Offline</span>
+        </div>
+
+        <!-- Estado: Não vinculado -->
+        <div id="folderStateUnlinked" class="profile-modal-actions">
+          <button id="btnPickLocalFolder" class="modal-btn success">Selecionar Pasta (.md)</button>
+        </div>
+
+        <!-- Estado: Aguardando permissão para reativar -->
+        <div id="folderStateNeedsPermission" class="profile-modal-actions hidden">
+          <button id="btnReconnectLocalFolder" class="modal-btn success">Reativar Pasta</button>
+          <button id="btnChangeFolderFromPrompt" class="modal-btn secondary">Trocar Pasta</button>
+          <button id="btnUnlinkFolderFromPrompt" class="modal-btn danger">Desvincular Pasta</button>
+        </div>
+
+        <!-- Estado: Pasta conectada -->
+        <div id="folderStateConnected" class="profile-modal-actions hidden">
+          <button id="btnSyncLocalFolder" class="modal-btn success">Sincronizar .md</button>
+          <button id="btnChangeLocalFolder" class="modal-btn secondary">Trocar Pasta</button>
+          <button id="btnUnlinkLocalFolder" class="modal-btn danger">Desvincular Pasta</button>
+        </div>
+
+        <!-- Fallback para navegadores sem File System Access API -->
+        <div id="folderStateFallback" class="profile-modal-actions hidden">
+          <button id="btnFallbackImportMd" class="modal-btn success">Importar .md</button>
+          <button id="btnFallbackExportMd" class="modal-btn secondary">Exportar .md</button>
+        </div>
+
+        <div class="profile-modal-actions" style="margin-top: 8px;">
+          <button id="btnCloseFolderModal" class="modal-btn secondary">Fechar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notifications -->
     <div id="toast" class="toast hidden"></div>
 
   </div>
 
-  <script src="app.js?v=11.0"></script>
+  <script src="app.js?v=12.0"></script>
 </body>
 </html>

@@ -77,6 +77,10 @@
   const drawerUserAvatar = document.getElementById('drawerUserAvatar');
   const drawerUserName = document.getElementById('drawerUserName');
 
+  const btnOpenFolderModal = document.getElementById('btnOpenFolderModal');
+  const drawerFolderName = document.getElementById('drawerFolderName');
+  const modalLocalFolder = document.getElementById('modalLocalFolder');
+  const btnCloseFolderModal = document.getElementById('btnCloseFolderModal');
   const folderStatusTitle = document.getElementById('folderStatusTitle');
   const folderStatusSub = document.getElementById('folderStatusSub');
   const folderStatusBadge = document.getElementById('folderStatusBadge');
@@ -581,7 +585,7 @@
 
   let localDirHandle = null;
   let folderState = 'unlinked'; // 'unlinked' | 'needs_permission' | 'connected' | 'unsupported'
-  let diskSaveTimer = null;
+  const diskSaveTimers = new Map();
   let isSyncingFolder = false;
 
   function hasFileSystemAccess() {
@@ -701,6 +705,16 @@
   }
 
   function updateFolderUI() {
+    if (drawerFolderName) {
+      if ((folderState === 'connected' || folderState === 'needs_permission') && localDirHandle) {
+        drawerFolderName.textContent = localDirHandle.name;
+      } else if (folderState === 'unsupported') {
+        drawerFolderName.textContent = 'Armazenamento .md';
+      } else {
+        drawerFolderName.textContent = 'Pasta Local';
+      }
+    }
+
     if (folderStateUnlinked) folderStateUnlinked.classList.toggle('hidden', folderState !== 'unlinked');
     if (folderStateNeedsPermission) folderStateNeedsPermission.classList.toggle('hidden', folderState !== 'needs_permission');
     if (folderStateConnected) folderStateConnected.classList.toggle('hidden', folderState !== 'connected');
@@ -719,7 +733,7 @@
       }
     } else if (folderState === 'needs_permission' && localDirHandle) {
       if (folderStatusTitle) folderStatusTitle.textContent = localDirHandle.name;
-      if (folderStatusSub) folderStatusSub.textContent = 'Toque para liberar acesso local';
+      if (folderStatusSub) folderStatusSub.textContent = 'Toque abaixo para reativar acesso';
       if (folderStatusBadge) {
         folderStatusBadge.textContent = 'Reativar';
         folderStatusBadge.classList.add('pending');
@@ -730,9 +744,19 @@
       if (folderStatusBadge) folderStatusBadge.textContent = 'Offline';
     } else {
       if (folderStatusTitle) folderStatusTitle.textContent = 'Pasta Local (.md)';
-      if (folderStatusSub) folderStatusSub.textContent = 'Offline no dispositivo';
+      if (folderStatusSub) folderStatusSub.textContent = 'Nenhuma pasta vinculada';
       if (folderStatusBadge) folderStatusBadge.textContent = 'Offline';
     }
+  }
+
+  function openFolderModal() {
+    closeDrawer();
+    updateFolderUI();
+    if (modalLocalFolder) modalLocalFolder.classList.remove('hidden');
+  }
+
+  function closeFolderModal() {
+    if (modalLocalFolder) modalLocalFolder.classList.add('hidden');
   }
 
   async function checkDirPermission(handle, requestIfNeeded = false) {
@@ -767,12 +791,23 @@
       return true;
     } catch (err) {
       console.warn('Erro ao gravar arquivo .md:', err);
+      note.syncedToDisk = false;
+      const permissionOk = await checkDirPermission(localDirHandle, false);
+      if (!permissionOk || (err && err.name === 'NotAllowedError')) {
+        folderState = 'needs_permission';
+        updateFolderUI();
+        showToast('Permissão da pasta expirou. Toque na pasta para reativar.');
+      }
       return false;
     }
   }
 
   async function deleteNoteFileFromDisk(note) {
     if (!localDirHandle || folderState !== 'connected' || !note || !note.fileName) return;
+    if (diskSaveTimers.has(note.id)) {
+      clearTimeout(diskSaveTimers.get(note.id));
+      diskSaveTimers.delete(note.id);
+    }
     try {
       await localDirHandle.removeEntry(note.fileName);
     } catch (err) {
@@ -780,14 +815,50 @@
     }
   }
 
+  function clearAllDiskTimers() {
+    for (const timer of diskSaveTimers.values()) {
+      clearTimeout(timer);
+    }
+    diskSaveTimers.clear();
+  }
+
   function syncNoteToLocalFolderDebounced(note) {
     if (!localDirHandle || folderState !== 'connected' || !note) return;
-    clearTimeout(diskSaveTimer);
-    diskSaveTimer = setTimeout(async () => {
-      diskSaveTimer = null;
+    const prevTimer = diskSaveTimers.get(note.id);
+    if (prevTimer) clearTimeout(prevTimer);
+
+    const timer = setTimeout(async () => {
+      diskSaveTimers.delete(note.id);
       await writeNoteFileToDisk(note);
       updateFolderUI();
     }, 350);
+    diskSaveTimers.set(note.id, timer);
+  }
+
+  async function flushPendingSaves(syncDisk = true) {
+    if (saveDebounceTimer) {
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = null;
+      const active = getActiveNote();
+      if (active && editor) {
+        active.content = editor.value;
+        active.updatedAt = Date.now();
+        active.syncedToDisk = false;
+        saveNotesToStorageLocalOnly();
+      }
+    }
+
+    if (syncDisk && localDirHandle && folderState === 'connected' && diskSaveTimers.size > 0) {
+      const pendingIds = Array.from(diskSaveTimers.keys());
+      clearAllDiskTimers();
+      for (const noteId of pendingIds) {
+        const target = notes.find((n) => n.id === noteId);
+        if (target) {
+          await writeNoteFileToDisk(target);
+        }
+      }
+      updateFolderUI();
+    }
   }
 
   function applyNotesToUI() {
@@ -809,10 +880,18 @@
     updateFolderUI();
   }
 
+  function normalizeMarkdownForCompare(rawText) {
+    return String(rawText || '').replace(/\r\n/g, '\n').replace(/\n+$/, '');
+  }
+
   async function syncWithLocalFolder(options = {}) {
     const { interactive = false, initialLoad = false } = options;
     if (!localDirHandle || isSyncingFolder) return;
-    if (!initialLoad && (diskSaveTimer || saveDebounceTimer)) return;
+    if (interactive || initialLoad) {
+      await flushPendingSaves(true);
+    } else if (diskSaveTimers.size > 0 || saveDebounceTimer) {
+      return;
+    }
 
     isSyncingFolder = true;
     try {
@@ -854,7 +933,7 @@
           let changed = false;
           const diskByName = new Map(diskFiles.map((df) => [df.fileName.toLowerCase(), df]));
 
-          // Atualiza notas existentes ou adiciona arquivos .md criados externamente
+          // Sincroniza em duas vias entre notas do navegador e arquivos .md da pasta
           for (const df of diskFiles) {
             const localMatch = notes.find(
               (n) =>
@@ -873,6 +952,13 @@
               localMatch.updatedAt = updated.updatedAt;
               localMatch.syncedToDisk = true;
               changed = true;
+            } else if (
+              ((localMatch.updatedAt || 0) > df.lastModified + 500 || localMatch.syncedToDisk === false) &&
+              normalizeMarkdownForCompare(serializeNoteToMarkdown(localMatch)) !== normalizeMarkdownForCompare(df.text)
+            ) {
+              localMatch.fileName = df.fileName;
+              await writeNoteFileToDisk(localMatch);
+              changed = true;
             } else {
               localMatch.fileName = df.fileName;
               localMatch.syncedToDisk = true;
@@ -881,7 +967,7 @@
 
           // Grava notas locais ainda não presentes na pasta
           for (const ln of notes) {
-            if (!ln.content && notes.length > 1) continue;
+            if (!ln.content && notes.length > 1 && ln.syncedToDisk !== false) continue;
             const targetName = (ln.fileName || noteTitleToFileName(ln.title, notes, ln.id)).toLowerCase();
             if (!diskByName.has(targetName) && !ln.syncedToDisk) {
               await writeNoteFileToDisk(ln);
@@ -923,7 +1009,10 @@
       notes.forEach((n) => { n.syncedToDisk = false; });
       await saveStoredDirHandle(dirHandle);
       await syncWithLocalFolder({ interactive: true, initialLoad: true });
-      showToast(`Pasta "${dirHandle.name}" conectada em Markdown (.md)!`);
+      if (folderState === 'connected') {
+        closeFolderModal();
+        showToast(`Pasta "${dirHandle.name}" conectada em Markdown (.md)!`);
+      }
     } catch (err) {
       if (err && err.name !== 'AbortError') {
         console.warn('Erro ao selecionar pasta:', err);
@@ -936,19 +1025,20 @@
     if (!localDirHandle) return pickLocalFolder();
     await syncWithLocalFolder({ interactive: true, initialLoad: true });
     if (folderState === 'connected') {
+      closeFolderModal();
       showToast(`Pasta "${localDirHandle.name}" reativada!`);
     }
   }
 
   async function unlinkLocalFolder() {
-    clearTimeout(diskSaveTimer);
-    diskSaveTimer = null;
+    clearAllDiskTimers();
     localDirHandle = null;
     notes.forEach((n) => { delete n.syncedToDisk; });
     saveNotesToStorageLocalOnly();
     await removeStoredDirHandle();
     folderState = hasFileSystemAccess() ? 'unlinked' : 'unsupported';
     updateFolderUI();
+    closeFolderModal();
     showToast('Pasta desvinculada. As notas permanecem salvas offline no navegador.');
   }
 
@@ -975,8 +1065,13 @@
         syncWithLocalFolder({ interactive: false, initialLoad: false });
       }
     });
+    window.addEventListener('pagehide', () => {
+      flushPendingSaves(true);
+    });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && localDirHandle && folderState === 'connected') {
+      if (document.hidden) {
+        flushPendingSaves(true);
+      } else if (localDirHandle && folderState === 'connected') {
         syncWithLocalFolder({ interactive: false, initialLoad: false });
       }
     });
@@ -991,7 +1086,8 @@
       if (active) {
         active.content = editor.value;
         active.updatedAt = Date.now();
-        saveNotesToStorage();
+        active.syncedToDisk = false;
+        saveNotesToStorage(active);
         renderDrawerNotesList();
       }
     }, 250);
@@ -1002,6 +1098,9 @@
   }
 
   function switchNote(noteId) {
+    if (currentNoteId && currentNoteId !== noteId) {
+      flushPendingSaves(true);
+    }
     currentNoteId = noteId;
     localStorage.setItem(ACTIVE_NOTE_KEY, currentNoteId);
     const active = getActiveNote();
@@ -1445,23 +1544,38 @@
     });
 
     // Pasta Local (.md Markdown) & Perfil Local (100% Offline)
+    safeOn(btnOpenFolderModal, 'click', openFolderModal);
+    safeOn(btnCloseFolderModal, 'click', closeFolderModal);
+    safeOn(modalLocalFolder, 'click', (e) => {
+      if (e.target === modalLocalFolder) closeFolderModal();
+    });
     safeOn(btnPickLocalFolder, 'click', pickLocalFolder);
     safeOn(btnReconnectLocalFolder, 'click', reconnectLocalFolder);
     safeOn(btnChangeFolderFromPrompt, 'click', pickLocalFolder);
     safeOn(btnUnlinkFolderFromPrompt, 'click', unlinkLocalFolder);
     safeOn(btnSyncLocalFolder, 'click', async () => {
       await syncWithLocalFolder({ interactive: true, initialLoad: false });
-      showToast('Pasta local sincronizada!');
+      if (folderState === 'connected') {
+        closeFolderModal();
+        showToast('Pasta local sincronizada!');
+      }
     });
     safeOn(btnChangeLocalFolder, 'click', pickLocalFolder);
     safeOn(btnUnlinkLocalFolder, 'click', unlinkLocalFolder);
     safeOn(btnFallbackImportMd, 'click', () => {
+      closeFolderModal();
       if (fileInputMarkdown) fileInputMarkdown.click();
     });
-    safeOn(btnFallbackExportMd, 'click', exportCurrentMarkdown);
+    safeOn(btnFallbackExportMd, 'click', () => {
+      closeFolderModal();
+      exportCurrentMarkdown();
+    });
 
     safeOn(btnOpenUserProfile, 'click', openUserProfileModal);
     safeOn(btnCloseProfileModal, 'click', closeUserProfileModal);
+    safeOn(modalUserProfile, 'click', (e) => {
+      if (e.target === modalUserProfile) closeUserProfileModal();
+    });
     safeOn(btnSaveProfile, 'click', handleSaveProfile);
     safeOn(inputProfileUsername, 'keydown', (e) => {
       if (e.key === 'Enter') handleSaveProfile();
