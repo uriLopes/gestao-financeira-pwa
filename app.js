@@ -30,6 +30,7 @@
   const editorView = document.getElementById('editorView');
   const cardsView = document.getElementById('cardsView');
   const btnToggleView = document.getElementById('btnToggleView');
+  const btnToggleViewLabel = document.getElementById('btnToggleViewLabel');
   const iconCards = document.getElementById('iconCards');
   const iconEditor = document.getElementById('iconEditor');
 
@@ -38,7 +39,12 @@
   const heroIncome = document.getElementById('heroIncome');
   const heroExpense = document.getElementById('heroExpense');
   const heroMonthBadge = document.getElementById('heroMonthBadge');
+  const heroRatioWrap = document.getElementById('heroRatioWrap');
+  const heroRatioFill = document.getElementById('heroRatioFill');
+  const heroRatioSpentText = document.getElementById('heroRatioSpentText');
+  const heroRatioFreeText = document.getElementById('heroRatioFreeText');
   const cardsList = document.getElementById('cardsList');
+  const collapsedCardSections = new Set();
 
   // Drawer
   const btnMenu = document.getElementById('btnMenu');
@@ -610,24 +616,60 @@
     updateCardsView(parsedData);
   }
 
+  function formatBRLPartsHTML(val, forcePlus = false) {
+    const num = isNaN(val) ? 0 : Number(val);
+    const sign = num < 0 ? '-' : (forcePlus && num > 0 ? '+' : '');
+    const formatted = formatBRL(Math.abs(num));
+    const commaIdx = formatted.lastIndexOf(',');
+    const intPart = commaIdx >= 0 ? formatted.slice(0, commaIdx) : formatted;
+    const decPart = commaIdx >= 0 ? formatted.slice(commaIdx) : ',00';
+    return `${sign}<span class="val-prefix">R$ </span><span class="val-int">${intPart}</span><span class="val-dec">${decPart}</span>`;
+  }
+
   function updateCardsView(parsedData) {
     const sum = parsedData.summary;
     const activeNote = getActiveNote();
-    heroMonthBadge.textContent = activeNote ? activeNote.title : '';
+    const totalItems = parsedData.sections.reduce((acc, s) => acc + s.items.length, 0);
 
-    if (sum.hasRecebido) {
-      heroBalanceValue.textContent = `R$ ${formatBRL(sum.saldoLiquido)}`;
-      heroBalanceValue.className = `hero-value ${sum.saldoLiquido >= 0 ? 'positive' : 'negative'}`;
-      heroIncome.textContent = `R$ ${formatBRL(sum.totalRecebido)}`;
-      heroExpense.textContent = `R$ ${formatBRL(sum.totalDespesas)}`;
+    if (sum.hasRecebido && sum.totalRecebido > 0) {
+      const pctSpent = (sum.totalDespesas / sum.totalRecebido) * 100;
+      const pctFree = 100 - pctSpent;
+      if (pctFree >= 0) {
+        heroMonthBadge.textContent = `+${pctFree.toFixed(1).replace('.', ',')}% livre`;
+        heroMonthBadge.className = 'hero-badge positive';
+      } else {
+        heroMonthBadge.textContent = `${pctFree.toFixed(1).replace('.', ',')}% saldo`;
+        heroMonthBadge.className = 'hero-badge negative';
+      }
+
+      if (heroRatioWrap && heroRatioFill && heroRatioSpentText && heroRatioFreeText) {
+        heroRatioWrap.classList.remove('hidden');
+        heroRatioFill.style.width = `${Math.min(100, Math.max(0, pctSpent)).toFixed(1)}%`;
+        heroRatioSpentText.textContent = `${pctSpent.toFixed(1).replace('.', ',')}% comprometido`;
+        heroRatioFreeText.textContent = pctFree >= 0
+          ? `${pctFree.toFixed(1).replace('.', ',')}% livre`
+          : `Excedido em ${Math.abs(pctFree).toFixed(1).replace('.', ',')}%`;
+        heroRatioFreeText.classList.toggle('exceeded', pctFree < 0);
+      }
     } else {
-      heroBalanceValue.textContent = `R$ ${formatBRL(sum.totalGeral)}`;
-      heroBalanceValue.className = 'hero-value';
-      heroIncome.textContent = 'R$ 0,00';
-      heroExpense.textContent = `R$ ${formatBRL(sum.totalGeral)}`;
+      heroMonthBadge.textContent = `${totalItems} ${totalItems === 1 ? 'lançamento' : 'lançamentos'}`;
+      heroMonthBadge.className = 'hero-badge';
+      if (heroRatioWrap) heroRatioWrap.classList.add('hidden');
     }
 
-    // Renderiza cada seção como um Card
+    if (sum.hasRecebido) {
+      heroBalanceValue.innerHTML = formatBRLPartsHTML(sum.saldoLiquido);
+      heroBalanceValue.className = `hero-value ${sum.saldoLiquido >= 0 ? 'positive' : 'negative'}`;
+      heroIncome.innerHTML = formatBRLPartsHTML(sum.totalRecebido, true);
+      heroExpense.innerHTML = formatBRLPartsHTML(sum.totalDespesas);
+    } else {
+      heroBalanceValue.innerHTML = formatBRLPartsHTML(sum.totalGeral);
+      heroBalanceValue.className = 'hero-value';
+      heroIncome.innerHTML = formatBRLPartsHTML(0);
+      heroExpense.innerHTML = formatBRLPartsHTML(sum.totalGeral);
+    }
+
+    // Renderiza cada seção como um Card acordeão
     if (!parsedData.sections.length) {
       cardsList.innerHTML = `
         <div class="category-card" style="text-align: center; color: var(--text-dim); padding: 24px;">
@@ -638,30 +680,39 @@
     }
 
     const totalDespesas = sum.totalDespesas > 0 ? sum.totalDespesas : 1;
+    const noteKeyPrefix = activeNote ? activeNote.id : 'note';
 
-    const cardsHTML = parsedData.sections.map((sec) => {
+    const cardsHTML = parsedData.sections.map((sec, idx) => {
       const norm = sec.cleanName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const isIncome = norm === 'recebido' || norm === 'receita' || norm === 'receitas' || norm === 'entradas';
       const pct = isIncome ? 100 : Math.min(100, Math.round((sec.total / totalDespesas) * 100));
+      const kindClass = isIncome ? 'income' : 'expense';
+      const secKey = `${noteKeyPrefix}::${idx}::${norm}`;
+      const isCollapsed = collapsedCardSections.has(secKey);
 
       const itemsRows = sec.items.map((it) => `
         <div class="category-item-row">
-          <span class="category-item-desc">• ${it.descHtml || escapeHTML(it.desc)}</span>
-          <span class="category-item-val${it.valGreen ? ' capri-green' : ''}">R$ ${formatBRL(it.val)}</span>
+          <span class="category-item-desc">${it.descHtml || escapeHTML(it.desc)}</span>
+          <span class="category-item-val${it.valGreen ? ' capri-green' : ''}">${formatBRLPartsHTML(it.val)}</span>
         </div>
       `).join('');
 
       return `
-        <div class="category-card">
-          <div class="category-card-header">
-            <span class="category-title">${escapeHTML(sec.cleanName)}</span>
-            <span class="category-total">${isIncome ? '+' : ''}R$ ${formatBRL(sec.total)}</span>
-          </div>
+        <div class="category-card${isCollapsed ? ' collapsed' : ''}" data-sec-key="${escapeHTML(secKey)}">
+          <button type="button" class="category-card-header" data-sec-key="${escapeHTML(secKey)}" aria-expanded="${!isCollapsed}">
+            <span class="category-title ${kindClass}">${escapeHTML(sec.cleanName)}</span>
+            <span class="category-header-right">
+              <span class="category-total ${kindClass}">${formatBRLPartsHTML(sec.total, isIncome)}</span>
+              <svg class="category-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </button>
           <div class="category-progress-bar">
-            <div class="category-progress-fill" style="width: ${pct}%; ${isIncome ? 'background-color: var(--accent-blue);' : ''}"></div>
+            <div class="category-progress-fill ${kindClass}" style="width: ${pct}%;"></div>
           </div>
           <div class="category-items-list">
-            ${itemsRows || '<div style="font-size: 12px; color: var(--text-dim);">Sem lançamentos</div>'}
+            ${itemsRows || '<div style="font-size: 12px; color: var(--text-dim); padding: 4px 0;">Sem lançamentos</div>'}
           </div>
         </div>
       `;
@@ -1909,6 +1960,7 @@
       cardsView.classList.add('active');
       iconCards.classList.add('hidden');
       iconEditor.classList.remove('hidden');
+      if (btnToggleViewLabel) btnToggleViewLabel.textContent = 'Editar';
       // Processa e atualiza cards
       const parsed = processDocument(getEditorText(), 0, 0);
       updateCardsView(parsed);
@@ -1918,6 +1970,7 @@
       editorView.classList.add('active');
       iconEditor.classList.add('hidden');
       iconCards.classList.remove('hidden');
+      if (btnToggleViewLabel) btnToggleViewLabel.textContent = 'Balanço';
       editor.focus();
     }
     updateHistoryButtons();
@@ -1946,6 +1999,22 @@
 
     // Alternar Visão no Header
     safeOn(btnToggleView, 'click', toggleView);
+
+    // Acordeão dos cards no Balanço do Mês
+    safeOn(cardsList, 'click', (e) => {
+      const headerBtn = e.target.closest('.category-card-header');
+      if (!headerBtn) return;
+      const card = headerBtn.closest('.category-card');
+      const key = headerBtn.getAttribute('data-sec-key');
+      if (!card || !key) return;
+      const nowCollapsed = card.classList.toggle('collapsed');
+      headerBtn.setAttribute('aria-expanded', String(!nowCollapsed));
+      if (nowCollapsed) {
+        collapsedCardSections.add(key);
+      } else {
+        collapsedCardSections.delete(key);
+      }
+    });
 
     // Botões do Header
     safeOn(btnMenu, 'click', openDrawer);
