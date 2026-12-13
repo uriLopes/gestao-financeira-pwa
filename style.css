@@ -1413,6 +1413,7 @@ html, body {
 
 .toast.hidden {
   opacity: 0;
+  visibility: hidden;
   transform: translate(-50%, 10px);
 }
 

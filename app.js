@@ -2187,10 +2187,15 @@
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker
-          .register('./sw.js')
+          .register('./sw.js', { updateViaCache: 'none' })
           .then((reg) => {
             console.log('Capri Service Worker ativo com escopo:', reg.scope);
             reg.update();
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') {
+                reg.update();
+              }
+            });
           })
           .catch((err) => {
             console.log('Falha ao registrar Service Worker:', err);

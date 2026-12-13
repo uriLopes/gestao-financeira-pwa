@@ -1,5 +1,5 @@
 // sw.js - Service Worker do Capri para funcionamento 100% off-line (sem dependência de servidor)
-const CACHE_NAME = 'capri-v43';
+const CACHE_NAME = 'capri-v44';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -26,7 +26,15 @@ const ASSETS_TO_CACHE = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS_TO_CACHE.map((url) =>
+          fetch(new Request(url, { cache: 'no-store' }))
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
 });
 
@@ -44,17 +52,17 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first com timeout curto e fallback imediato para cache (100% funcional offline)
+// Network-first ignorando HTTP cache (cache: 'no-store') para atualizar imediatamente no mobile/PWA
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 1500);
+  const timeoutId = setTimeout(() => controller.abort(), 3000);
 
   event.respondWith(
-    fetch(event.request, { signal: controller.signal })
+    fetch(event.request, { signal: controller.signal, cache: 'no-store' })
       .then((networkResponse) => {
         clearTimeout(timeoutId);
         if (networkResponse && networkResponse.status === 200) {
