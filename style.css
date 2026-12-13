@@ -2,20 +2,22 @@
 
 :root {
   color-scheme: dark;
-  --bg-oled: #111214;
-  --bg-surface: #181A1D;
-  --bg-surface-elevated: #202327;
-  --bg-input: #141619;
+  --bg-oled: #000000;
+  --bg-surface: #141416;
+  --bg-surface-elevated: #262629;
+  --bg-input: #141416;
+  --card-gradient: linear-gradient(180deg, #1C1C1F 0%, #141416 100%);
   --border-subtle: rgba(255, 255, 255, 0.08);
 
-  --text-main: #f3f4f6;
-  --text-muted: #9ca3af;
-  --text-dim: #6b7280;
+  --text-main: #FFFFFF;
+  --text-muted: #8E8E93;
+  --text-dim: #8E8E93;
+  --text-disabled: #52525B;
 
   --accent-blue: #38bdf8;
-  --accent-amber: #fbbf24;
-  --accent-emerald: #10b981;
-  --accent-rose: #f87171;
+  --accent-amber: #FBBF24;
+  --accent-emerald: #34D399;
+  --accent-rose: #F87171;
   --accent-rose-bg: rgba(248, 113, 113, 0.12);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -90,14 +92,23 @@ html, body {
 
 .icon-btn:disabled,
 .history-btn:disabled {
-  color: var(--text-muted);
-  opacity: 0.35;
+  color: var(--text-disabled);
+  opacity: 1;
   cursor: default;
   pointer-events: none;
 }
 
 .history-btn {
-  color: var(--text-main);
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background-color: #262629;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.history-btn:hover {
+  background-color: #2E2E32;
 }
 
 .top-left {
@@ -133,9 +144,9 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.22);
-  color: #34d399;
+  background-color: #262629;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #34D399;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -149,7 +160,7 @@ html, body {
 }
 
 .editor-summary-pill:hover {
-  background: rgba(16, 185, 129, 0.16);
+  background-color: #2E2E32;
 }
 
 .editor-summary-pill:active {
@@ -157,21 +168,21 @@ html, body {
 }
 
 .editor-summary-pill.neutral {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: var(--text-muted);
+  background-color: #262629;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #8E8E93;
 }
 
 .editor-summary-pill.negative {
-  background: rgba(248, 113, 113, 0.1);
-  border-color: rgba(248, 113, 113, 0.25);
-  color: #f87171;
+  background-color: #262629;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #F87171;
 }
 
 .editor-summary-pill .pill-prefix {
   font-family: var(--font-sans);
   font-weight: 600;
-  opacity: 0.85;
+  color: #FFFFFF;
 }
 
 .view-toggle-pill {
@@ -181,9 +192,9 @@ html, body {
   height: 34px;
   padding: 0 12px;
   border-radius: 9999px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-main);
+  background-color: #262629;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
   font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 600;
@@ -193,7 +204,7 @@ html, body {
 }
 
 .view-toggle-pill:hover {
-  background-color: var(--bg-surface-elevated);
+  background-color: #2E2E32;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
@@ -211,6 +222,10 @@ html, body {
   .icon-btn {
     width: 32px;
     height: 32px;
+  }
+  .history-btn {
+    width: 30px;
+    height: 30px;
   }
 }
 
@@ -348,8 +363,8 @@ html, body {
 }
 
 .summary-hero-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 22px;
   padding: 20px;
   box-shadow: none;
@@ -364,34 +379,34 @@ html, body {
 
 .hero-label {
   font-size: 13px;
-  color: var(--text-muted);
+  color: #8E8E93;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .hero-badge {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
+  background-color: #262629;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 4px 12px;
   border-radius: 9999px;
   font-size: 12px;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
+  color: #8E8E93;
   font-weight: 600;
 }
 
 .hero-badge.positive {
-  background: rgba(16, 185, 129, 0.1);
-  border-color: rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  background-color: #262629;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #34D399;
 }
 
 .hero-badge.negative {
-  background: rgba(248, 113, 113, 0.1);
-  border-color: rgba(248, 113, 113, 0.25);
-  color: #f87171;
+  background-color: #262629;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #F87171;
 }
 
 .hero-value {
@@ -401,15 +416,15 @@ html, body {
   font-variant-numeric: tabular-nums;
   letter-spacing: -1px;
   margin-bottom: 14px;
-  color: var(--text-main);
+  color: #FFFFFF;
 }
 
 .hero-value.positive {
-  color: #34d399;
+  color: #FFFFFF;
 }
 
 .hero-value.negative {
-  color: #f87171;
+  color: #F87171;
 }
 
 .hero-grid {
@@ -426,7 +441,7 @@ html, body {
 
 .metric-label {
   font-size: 12px;
-  color: var(--text-dim);
+  color: #8E8E93;
   margin-bottom: 2px;
 }
 
@@ -435,15 +450,15 @@ html, body {
   font-weight: 700;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--text-main);
+  color: #FFFFFF;
 }
 
 .metric-value.income {
-  color: #34d399;
+  color: #34D399;
 }
 
 .metric-value.expense {
-  color: #f87171;
+  color: #F87171;
 }
 
 .hero-ratio-wrap {
@@ -458,14 +473,14 @@ html, body {
 .hero-ratio-track {
   width: 100%;
   height: 7px;
-  background-color: rgba(16, 185, 129, 0.22);
+  background-color: #262629;
   border-radius: 9999px;
   overflow: hidden;
 }
 
 .hero-ratio-fill {
   height: 100%;
-  background-color: #f87171;
+  background-color: #F87171;
   border-radius: 9999px;
   transition: width 0.25s ease;
 }
@@ -480,15 +495,15 @@ html, body {
 }
 
 .ratio-spent {
-  color: #f87171;
+  color: #F87171;
 }
 
 .ratio-free {
-  color: #34d399;
+  color: #34D399;
 }
 
 .ratio-free.exceeded {
-  color: #f87171;
+  color: #F87171;
 }
 
 .category-cards-list {
@@ -498,8 +513,8 @@ html, body {
 }
 
 .category-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 22px;
   padding: 16px 18px;
   box-shadow: none;
@@ -579,7 +594,7 @@ html, body {
 .category-progress-bar {
   width: 100%;
   height: 5px;
-  background-color: var(--bg-surface-elevated);
+  background-color: #262629;
   border-radius: 9999px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -587,16 +602,16 @@ html, body {
 
 .category-progress-fill {
   height: 100%;
-  background-color: #f87171;
+  background-color: #F87171;
   border-radius: 9999px;
 }
 
 .category-progress-fill.income {
-  background-color: #10b981;
+  background-color: #34D399;
 }
 
 .category-progress-fill.expense {
-  background-color: #f87171;
+  background-color: #F87171;
 }
 
 .category-items-list {
@@ -629,7 +644,7 @@ html, body {
 
 .category-item-desc {
   font-family: var(--font-sans);
-  color: var(--text-muted);
+  color: #8E8E93;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -638,7 +653,7 @@ html, body {
 .item-paid-check {
   display: inline-flex;
   align-items: center;
-  color: rgba(255, 255, 255, 0.45);
+  color: #34D399;
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
@@ -648,7 +663,7 @@ html, body {
 .category-item-val {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--text-main);
+  color: #FFFFFF;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -773,22 +788,21 @@ html, body {
 
 .account-square-card {
   width: 100%;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   padding: 10px 12px;
   box-shadow: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
 .account-square-card:hover {
-  background-color: var(--bg-surface-elevated);
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .account-square-card.logged-in {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 8px 10px;
 }
 
@@ -1072,27 +1086,28 @@ html, body {
 }
 
 .text-btn {
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.24);
+  background-color: #262629;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
-  color: #34d399;
+  color: #FFFFFF;
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 10px;
-  transition: background-color 0.15s ease, transform 0.1s ease;
+  padding: 5px 11px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .text-btn:hover {
-  background: rgba(16, 185, 129, 0.18);
+  background-color: #2E2E32;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .text-btn:active {
   transform: scale(0.96);
 }
 
-/* Lista de Notas no Drawer - Formato Squircle conforme a referência */
+/* Lista de Notas no Drawer - Cards monocromáticos neutros */
 .notes-list {
   display: flex;
   flex-direction: column;
@@ -1106,15 +1121,15 @@ html, body {
   justify-content: space-between;
   padding: 12px 14px;
   border-radius: 20px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--card-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
   box-shadow: none;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .note-item:hover {
-  background-color: var(--bg-surface-elevated);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .note-item:active {
@@ -1122,8 +1137,8 @@ html, body {
 }
 
 .note-item.active {
-  background-color: var(--bg-surface-elevated);
-  border-color: rgba(16, 185, 129, 0.45);
+  background: var(--card-gradient);
+  border-color: rgba(255, 255, 255, 0.24);
   box-shadow: none;
 }
 
@@ -1138,41 +1153,46 @@ html, body {
 .note-item-title {
   font-size: 14.5px;
   font-weight: 700;
-  color: #f3f4f6;
+  color: #FFFFFF;
   letter-spacing: -0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Subtítulo em formato de pill com cor semântica (=0 neutro, >0 verde, <0 coral) */
+/* Pílula de saldo neutra (#262629), com valor colorido apenas quando > 0 ou < 0 */
 .note-item-sub {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 5px;
+  gap: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #8E8E93;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #262629;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
-  padding: 2.5px 9px;
+  padding: 3px 10px;
   box-shadow: none;
 }
 
-.note-item-sub.positive {
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.1);
-  border-color: rgba(16, 185, 129, 0.25);
+.note-item-sub .note-sub-prefix {
+  font-family: var(--font-sans);
+  color: #8E8E93;
 }
 
-.note-item-sub.negative {
-  color: #f87171;
-  background: rgba(248, 113, 113, 0.1);
-  border-color: rgba(248, 113, 113, 0.25);
+.note-item-sub.positive .note-sub-val {
+  color: #34D399;
+}
+
+.note-item-sub.negative .note-sub-val {
+  color: #F87171;
+}
+
+.note-item-sub.neutral .note-sub-val {
+  color: #8E8E93;
 }
 
 .note-item-del {
@@ -1256,7 +1276,7 @@ html, body {
 .modal-card {
   width: 100%;
   max-width: 380px;
-  background-color: var(--bg-surface);
+  background: var(--card-gradient);
   border: 1px solid var(--border-subtle);
   border-radius: 22px;
   padding: 24px;
@@ -1573,7 +1593,7 @@ html, body {
 
 /* --- Modal Perfil do Usuário (Formato Squircle) --- */
 .profile-modal-card {
-  background: var(--bg-surface);
+  background: var(--card-gradient);
   border: 1px solid var(--border-subtle);
   border-radius: 22px;
   padding: 24px;

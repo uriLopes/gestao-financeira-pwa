@@ -1677,13 +1677,13 @@
       const displayVal = parsed.summary.hasRecebido
         ? parsed.summary.saldoLiquido
         : parsed.summary.totalGeral;
-      const sumText = `Saldo: R$ ${formatBRL(displayVal)}`;
+      const sumValText = `R$ ${formatBRL(displayVal)}`;
       const subTone = displayVal > 0 ? 'positive' : (displayVal < 0 ? 'negative' : 'neutral');
 
       item.innerHTML = `
         <div class="note-item-info">
           <span class="note-item-title">${escapeHTML(note.title)}</span>
-          <span class="note-item-sub ${subTone}">${sumText}</span>
+          <span class="note-item-sub ${subTone}"><span class="note-sub-prefix">Saldo:</span> <span class="note-sub-val">${sumValText}</span></span>
         </div>
         ${
           notes.length > 1
