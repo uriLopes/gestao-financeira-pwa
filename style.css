@@ -402,30 +402,6 @@ html, body {
   letter-spacing: 0.5px;
 }
 
-.hero-badge {
-  background-color: #2A2A2F;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  padding: 4px 12px;
-  border-radius: 9999px;
-  font-size: 12px;
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  color: #8E8E93;
-  font-weight: 600;
-}
-
-.hero-badge.positive {
-  background-color: #2A2A2F;
-  border-color: rgba(255, 255, 255, 0.10);
-  color: #34D399;
-}
-
-.hero-badge.negative {
-  background-color: #2A2A2F;
-  border-color: rgba(255, 255, 255, 0.10);
-  color: #F87171;
-}
-
 .hero-value {
   font-size: 32px;
   font-weight: 800;
@@ -1858,10 +1834,7 @@ html, body {
   }
 
   .note-item-sub,
-  .text-btn,
-  .hero-badge,
-  .hero-badge.positive,
-  .hero-badge.negative {
+  .text-btn {
     background-color: #242427;
     border: 1px solid rgba(255, 255, 255, 0.08);
   }

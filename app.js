@@ -37,7 +37,6 @@
   const heroBalanceValue = document.getElementById('heroBalanceValue');
   const heroIncome = document.getElementById('heroIncome');
   const heroExpense = document.getElementById('heroExpense');
-  const heroMonthBadge = document.getElementById('heroMonthBadge');
   const heroRatioWrap = document.getElementById('heroRatioWrap');
   const heroRatioFill = document.getElementById('heroRatioFill');
   const heroRatioSpentText = document.getElementById('heroRatioSpentText');
@@ -610,18 +609,10 @@
   function updateCardsView(parsedData) {
     const sum = parsedData.summary;
     const activeNote = getActiveNote();
-    const totalItems = parsedData.sections.reduce((acc, s) => acc + s.items.length, 0);
 
     if (sum.hasRecebido && sum.totalRecebido > 0) {
       const pctSpent = (sum.totalDespesas / sum.totalRecebido) * 100;
       const pctFree = 100 - pctSpent;
-      if (pctFree >= 0) {
-        heroMonthBadge.textContent = `+${pctFree.toFixed(1).replace('.', ',')}% livre`;
-        heroMonthBadge.className = 'hero-badge positive';
-      } else {
-        heroMonthBadge.textContent = `${pctFree.toFixed(1).replace('.', ',')}% saldo`;
-        heroMonthBadge.className = 'hero-badge negative';
-      }
 
       if (heroRatioWrap && heroRatioFill && heroRatioSpentText && heroRatioFreeText) {
         heroRatioWrap.classList.remove('hidden');
@@ -633,8 +624,6 @@
         heroRatioFreeText.classList.toggle('exceeded', pctFree < 0);
       }
     } else {
-      heroMonthBadge.textContent = `${totalItems} ${totalItems === 1 ? 'lançamento' : 'lançamentos'}`;
-      heroMonthBadge.className = 'hero-badge';
       if (heroRatioWrap) heroRatioWrap.classList.add('hidden');
     }
 
