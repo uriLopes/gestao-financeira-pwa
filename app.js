@@ -50,7 +50,9 @@
   const fileInputBackup = document.getElementById('fileInputBackup');
   const fileInputMarkdown = document.getElementById('fileInputMarkdown');
 
-  // Top quick dropdown
+  // Top quick dropdown & ações do header
+  const btnUndo = document.getElementById('btnUndo');
+  const btnRedo = document.getElementById('btnRedo');
   const btnMore = document.getElementById('btnMore');
   const quickMenuDropdown = document.getElementById('quickMenuDropdown');
   const qmenuNewNote = document.getElementById('qmenuNewNote');
@@ -339,9 +341,142 @@
     cardsList.innerHTML = cardsHTML;
   }
 
+  // --- Histórico de Desfazer / Refazer por Nota ---
+  const MAX_HISTORY_STEPS = 120;
+  const noteHistoryMap = new Map();
+
+  function getNoteHistory(noteId, fallbackText = '') {
+    if (!noteId) return null;
+    if (!noteHistoryMap.has(noteId)) {
+      noteHistoryMap.set(noteId, {
+        entries: [{ text: fallbackText, selStart: 0, selEnd: 0, ts: Date.now() }],
+        index: 0,
+        lastMode: null
+      });
+    }
+    return noteHistoryMap.get(noteId);
+  }
+
+  function resetNoteHistory(noteId, text) {
+    if (!noteId) return;
+    noteHistoryMap.set(noteId, {
+      entries: [{ text: text || '', selStart: 0, selEnd: 0, ts: Date.now() }],
+      index: 0,
+      lastMode: null
+    });
+    if (noteId === currentNoteId) {
+      updateHistoryButtons();
+    }
+  }
+
+  function updateHistoryButtons() {
+    const isCards = currentView === 'cards';
+    const hist = getNoteHistory(currentNoteId, editor ? editor.value : '');
+    const canUndo = Boolean(hist && hist.index > 0);
+    const canRedo = Boolean(hist && hist.index < hist.entries.length - 1);
+
+    if (btnUndo) {
+      btnUndo.disabled = !canUndo;
+      btnUndo.classList.toggle('hidden', isCards);
+    }
+    if (btnRedo) {
+      btnRedo.disabled = !canRedo;
+      btnRedo.classList.toggle('hidden', isCards);
+    }
+  }
+
+  function recordHistorySnapshot(text, selStart, selEnd, forceNew = false) {
+    const hist = getNoteHistory(currentNoteId, text);
+    if (!hist) return;
+
+    const current = hist.entries[hist.index];
+    if (current && current.text === text) {
+      current.selStart = selStart;
+      current.selEnd = selEnd;
+      return;
+    }
+
+    const now = Date.now();
+    const diffLen = current ? text.length - current.text.length : 0;
+    const mode = diffLen < 0 ? 'delete' : 'insert';
+    const isSmallContinuousBurst =
+      !forceNew &&
+      hist.index > 0 &&
+      current &&
+      now - current.ts < 600 &&
+      hist.lastMode === mode &&
+      Math.abs(diffLen) <= 2 &&
+      !text.endsWith('\n') &&
+      !(mode === 'insert' && diffLen > 0 && /\s/.test(text.charAt(Math.max(0, selStart - 1))));
+
+    if (hist.index < hist.entries.length - 1) {
+      hist.entries = hist.entries.slice(0, hist.index + 1);
+    }
+
+    if (isSmallContinuousBurst) {
+      current.text = text;
+      current.selStart = selStart;
+      current.selEnd = selEnd;
+      current.ts = now;
+    } else {
+      hist.entries.push({ text, selStart, selEnd, ts: now });
+      if (hist.entries.length > MAX_HISTORY_STEPS) {
+        hist.entries.shift();
+      }
+      hist.index = hist.entries.length - 1;
+    }
+
+    hist.lastMode = mode;
+    updateHistoryButtons();
+  }
+
+  function applyHistoryEntry(entry) {
+    if (!entry) return;
+    const parsed = processDocument(entry.text, entry.selStart, entry.selEnd);
+
+    isUpdatingFromParser = true;
+    editor.value = parsed.text;
+    const clampedStart = Math.min(entry.selStart ?? parsed.text.length, parsed.text.length);
+    const clampedEnd = Math.min(entry.selEnd ?? clampedStart, parsed.text.length);
+    try {
+      editor.focus();
+      editor.setSelectionRange(clampedStart, clampedEnd);
+    } catch (err) {}
+    isUpdatingFromParser = false;
+
+    updateUI(parsed);
+    const active = getActiveNote();
+    if (active) {
+      active.content = parsed.text;
+      active.updatedAt = Date.now();
+      active.syncedToDisk = false;
+      saveNotesToStorage(active);
+      renderDrawerNotesList();
+    }
+    updateHistoryButtons();
+  }
+
+  function undoEditorAction() {
+    if (currentView !== 'editor') return;
+    const hist = getNoteHistory(currentNoteId, editor.value);
+    if (!hist || hist.index <= 0) return;
+    hist.index -= 1;
+    hist.lastMode = null;
+    applyHistoryEntry(hist.entries[hist.index]);
+  }
+
+  function redoEditorAction() {
+    if (currentView !== 'editor') return;
+    const hist = getNoteHistory(currentNoteId, editor.value);
+    if (!hist || hist.index >= hist.entries.length - 1) return;
+    hist.index += 1;
+    hist.lastMode = null;
+    applyHistoryEntry(hist.entries[hist.index]);
+  }
+
   // --- Manipulação do Editor (Teclado e Comandos) ---
 
-  function handleEditorInput() {
+  function handleEditorInput(forceHistoryStep = false) {
     if (isUpdatingFromParser) return;
 
     const raw = editor.value;
@@ -357,11 +492,27 @@
       isUpdatingFromParser = false;
     }
 
+    recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, forceHistoryStep === true);
     updateUI(parsed);
     saveCurrentNoteDebounced();
   }
 
   function handleEditorKeyDown(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const key = e.key.toLowerCase();
+      if (key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redoEditorAction();
+        else undoEditorAction();
+        return;
+      }
+      if (key === 'y' && !e.shiftKey) {
+        e.preventDefault();
+        redoEditorAction();
+        return;
+      }
+    }
+
     const text = editor.value;
     const start = editor.selectionStart;
     const end = editor.selectionEnd;
@@ -388,7 +539,7 @@
           // Espaço: transforma a linha e posiciona o cursor no fim
           replaceTextRange(lineStart, lineEnd, headerText, lineStart + headerText.length);
         }
-        handleEditorInput();
+        handleEditorInput(true);
         return;
       }
     }
@@ -401,7 +552,7 @@
       if (trimmedLine === '•') {
         e.preventDefault();
         replaceTextRange(lineStart, lineEnd, '\n', lineStart + 1);
-        handleEditorInput();
+        handleEditorInput(true);
         return;
       }
 
@@ -410,7 +561,7 @@
         e.preventDefault();
         const insertBullet = '\n• ';
         replaceTextRange(start, end, insertBullet, start + insertBullet.length);
-        handleEditorInput();
+        handleEditorInput(true);
         return;
       }
     }
@@ -420,7 +571,7 @@
       if (currentLine === '• ' && start === lineStart + 2) {
         e.preventDefault();
         replaceTextRange(lineStart, lineEnd, '', lineStart);
-        handleEditorInput();
+        handleEditorInput(true);
         return;
       }
     }
@@ -872,6 +1023,7 @@
         const cursorPos = editor.selectionStart;
         editor.value = active.content;
         try { editor.setSelectionRange(cursorPos, cursorPos); } catch (e) {}
+        resetNoteHistory(active.id, active.content);
       }
       const parsed = processDocument(active.content, 0, 0);
       updateUI(parsed);
@@ -1112,6 +1264,8 @@
     // Processa inicialmente
     const parsed = processDocument(active.content, 0, 0);
     editor.value = parsed.text;
+    getNoteHistory(active.id, parsed.text);
+    updateHistoryButtons();
     updateUI(parsed);
 
     renderDrawerNotesList();
@@ -1405,6 +1559,7 @@
       iconCards.classList.remove('hidden');
       editor.focus();
     }
+    updateHistoryButtons();
   }
 
   function safeOn(el, event, handler) {
@@ -1419,6 +1574,8 @@
     // Editor
     safeOn(editor, 'input', handleEditorInput);
     safeOn(editor, 'keydown', handleEditorKeyDown);
+    safeOn(btnUndo, 'click', undoEditorAction);
+    safeOn(btnRedo, 'click', redoEditorAction);
 
     // Alternar Visão no Header
     safeOn(btnToggleView, 'click', toggleView);

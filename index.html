@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=13.0">
+  <link rel="stylesheet" href="style.css?v=14.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately on #000000 */
     #capriLoadingScreen {
@@ -110,6 +110,18 @@
 
       <!-- Ações Rápidas do Topo -->
       <div class="top-actions">
+        <button id="btnUndo" class="icon-btn history-btn" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 14L5 9l5-5"></path>
+            <path d="M5 9h9a4 4 0 0 1 4 4v5"></path>
+          </svg>
+        </button>
+        <button id="btnRedo" class="icon-btn history-btn" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14l5-5-5-5"></path>
+            <path d="M19 9h-9a4 4 0 0 0-4 4v5"></path>
+          </svg>
+        </button>
         <button id="btnToggleView" class="icon-btn" title="Alternar Modo Visual" aria-label="Alternar Visão">
           <svg id="iconCards" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="9"></rect>
@@ -407,6 +419,6 @@
 
   </div>
 
-  <script src="app.js?v=13.0"></script>
+  <script src="app.js?v=14.0"></script>
 </body>
 </html>

@@ -84,6 +84,13 @@ html, body {
   transform: scale(0.95);
 }
 
+.icon-btn:disabled,
+.history-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+  pointer-events: none;
+}
+
 .top-left {
   display: flex;
   align-items: center;
