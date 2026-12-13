@@ -1737,3 +1737,38 @@ html, body {
   from { opacity: 0.14; fill: #10b981; }
   to { opacity: 1; fill: #10b981; }
 }
+
+/* --- Calibração de Contraste AMOLED para Mobile (sem alterar Desktop) --- */
+@media (max-width: 768px) {
+  .drawer {
+    background-color: #0B0B0D;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .account-square-card,
+  .account-square-card.logged-in,
+  .note-item,
+  .summary-hero-card,
+  .category-card,
+  .modal-card,
+  .profile-modal-card {
+    background: linear-gradient(180deg, #27272C 0%, #1E1E22 100%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .note-item.active {
+    background: linear-gradient(180deg, #27272C 0%, #1E1E22 100%);
+    border-color: rgba(255, 255, 255, 0.30);
+  }
+
+  .note-item-sub,
+  .text-btn,
+  .hero-badge,
+  .hero-badge.positive,
+  .hero-badge.negative,
+  .view-toggle-pill,
+  .history-btn {
+    background-color: #323238;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+}
