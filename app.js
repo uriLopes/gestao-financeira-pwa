@@ -30,9 +30,8 @@
   const editorView = document.getElementById('editorView');
   const cardsView = document.getElementById('cardsView');
   const btnToggleView = document.getElementById('btnToggleView');
-  const btnToggleViewLabel = document.getElementById('btnToggleViewLabel');
-  const iconCards = document.getElementById('iconCards');
-  const iconEditor = document.getElementById('iconEditor');
+  const toggleViewSaldoMode = document.getElementById('toggleViewSaldoMode');
+  const toggleViewEditMode = document.getElementById('toggleViewEditMode');
 
   // Cards Dashboard
   const heroBalanceValue = document.getElementById('heroBalanceValue');
@@ -57,7 +56,6 @@
   const fileInputMarkdown = document.getElementById('fileInputMarkdown');
 
   // Top quick dropdown & ações do header
-  const editorSummaryPill = document.getElementById('editorSummaryPill');
   const editorSummaryPillValue = document.getElementById('editorSummaryPillValue');
   const btnUndo = document.getElementById('btnUndo');
   const btnRedo = document.getElementById('btnRedo');
@@ -574,15 +572,14 @@
   // --- Atualização da Interface e Sumário ---
 
   function updateUI(parsedData) {
-    // Atualiza pílula discreta de resumo na sub-barra do editor
-    if (editorSummaryPill && editorSummaryPillValue && parsedData && parsedData.summary) {
+    // Atualiza o botão de Saldo no cabeçalho (Editor <-> Balanço)
+    if (editorSummaryPillValue && parsedData && parsedData.summary) {
       const sum = parsedData.summary;
-      const prefixEl = editorSummaryPill.querySelector('.pill-prefix');
-      if (prefixEl) prefixEl.textContent = 'Saldo:';
       const displayVal = sum.hasRecebido ? sum.saldoLiquido : sum.totalGeral;
       editorSummaryPillValue.textContent = `R$ ${formatBRL(displayVal)}`;
-      editorSummaryPill.classList.toggle('neutral', displayVal === 0);
-      editorSummaryPill.classList.toggle('negative', sum.hasRecebido && sum.saldoLiquido < 0);
+      editorSummaryPillValue.classList.toggle('positive', displayVal > 0);
+      editorSummaryPillValue.classList.toggle('negative', displayVal < 0);
+      editorSummaryPillValue.classList.toggle('neutral', displayVal === 0);
     }
 
     // Atualiza Dashboard em Cards
@@ -1941,9 +1938,9 @@
       currentView = 'cards';
       editorView.classList.remove('active');
       cardsView.classList.add('active');
-      iconCards.classList.add('hidden');
-      iconEditor.classList.remove('hidden');
-      if (btnToggleViewLabel) btnToggleViewLabel.textContent = 'Editar';
+      if (toggleViewSaldoMode) toggleViewSaldoMode.classList.add('hidden');
+      if (toggleViewEditMode) toggleViewEditMode.classList.remove('hidden');
+      if (btnToggleView) btnToggleView.title = 'Voltar para o Editor';
       // Processa e atualiza cards
       const parsed = processDocument(getEditorText(), 0, 0);
       updateCardsView(parsed);
@@ -1951,9 +1948,9 @@
       currentView = 'editor';
       cardsView.classList.remove('active');
       editorView.classList.add('active');
-      iconEditor.classList.add('hidden');
-      iconCards.classList.remove('hidden');
-      if (btnToggleViewLabel) btnToggleViewLabel.textContent = 'Balanço';
+      if (toggleViewEditMode) toggleViewEditMode.classList.add('hidden');
+      if (toggleViewSaldoMode) toggleViewSaldoMode.classList.remove('hidden');
+      if (btnToggleView) btnToggleView.title = 'Abrir Balanço do Mês';
       editor.focus();
     }
     updateHistoryButtons();
@@ -1978,9 +1975,8 @@
     });
     safeOn(btnUndo, 'click', undoEditorAction);
     safeOn(btnRedo, 'click', redoEditorAction);
-    safeOn(editorSummaryPill, 'click', toggleView);
 
-    // Alternar Visão no Header
+    // Alternar Visão no Header (Saldo <-> Editar)
     safeOn(btnToggleView, 'click', toggleView);
 
     // Acordeão dos cards no Balanço do Mês
