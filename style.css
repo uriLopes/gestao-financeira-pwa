@@ -98,11 +98,15 @@ html, body {
 .top-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex: 1;
   min-width: 0;
+  margin-right: 10px;
 }
 
 .note-title {
+  flex: 1;
+  min-width: 0;
   font-size: 16.5px;
   font-weight: 700;
   color: var(--text-main);
@@ -187,14 +191,6 @@ html, body {
 }
 
 @media (max-width: 520px) {
-  .editor-summary-pill .pill-prefix {
-    display: none;
-  }
-  .editor-summary-pill {
-    font-size: 11px;
-    padding: 4px 8px;
-    margin-right: 1px;
-  }
   .view-toggle-pill {
     height: 30px;
     padding: 0 9px;
@@ -204,6 +200,23 @@ html, body {
   .icon-btn {
     width: 32px;
     height: 32px;
+  }
+}
+
+.editor-subbar {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 6px 28px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .editor-subbar {
+    padding: 4px 18px 2px;
   }
 }
 
@@ -246,7 +259,7 @@ html, body {
   max-width: 680px;
   margin: 0 auto;
   height: 100%;
-  padding: 36px 28px calc(56px + env(safe-area-inset-bottom, 0px));
+  padding: 18px 28px calc(56px + env(safe-area-inset-bottom, 0px));
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 15.5px;
@@ -269,7 +282,7 @@ html, body {
 
 @media (max-width: 640px) {
   .editor-textarea {
-    padding: 20px 18px calc(48px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 18px calc(48px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -577,18 +590,22 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   font-size: 13.5px;
 }
 
-.category-item-row:first-child {
-  border-top: none;
-  padding-top: 4px;
+.category-item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
 }
 
-.category-item-row:last-child {
-  padding-bottom: 2px;
+.category-item-desc-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
 }
 
 .category-item-desc {
@@ -597,6 +614,21 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.item-paid-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1.5px 7px;
+  border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #34d399;
+  flex-shrink: 0;
 }
 
 .category-item-val {

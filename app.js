@@ -152,47 +152,10 @@
   const GREEN_SYNTAX_RE = /\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\//g;
 
   function stripGreenMarkers(str) {
-    return String(str || '').replace(GREEN_SYNTAX_RE, '$1');
-  }
-
-  function extractGreenMaskAndPlain(raw) {
-    const str = String(raw || '');
-    let plain = '';
-    const mask = [];
-    let lastIndex = 0;
-    GREEN_SYNTAX_RE.lastIndex = 0;
-    let m;
-    while ((m = GREEN_SYNTAX_RE.exec(str)) !== null) {
-      if (m.index > lastIndex) {
-        const chunk = str.slice(lastIndex, m.index);
-        plain += chunk;
-        for (let i = 0; i < chunk.length; i++) mask.push(false);
-      }
-      const inner = m[1];
-      plain += inner;
-      for (let i = 0; i < inner.length; i++) mask.push(true);
-      lastIndex = m.index + m[0].length;
-    }
-    if (lastIndex < str.length) {
-      const tail = str.slice(lastIndex);
-      plain += tail;
-      for (let i = 0; i < tail.length; i++) mask.push(false);
-    }
-    return { plain, mask };
-  }
-
-  function renderMaskedHTML(text, mask, startIdx = 0, endIdx = text.length) {
-    let html = '';
-    let i = startIdx;
-    while (i < endIdx) {
-      const isGreen = Boolean(mask[i]);
-      let j = i + 1;
-      while (j < endIdx && Boolean(mask[j]) === isGreen) j++;
-      const slice = escapeHTML(text.slice(i, j));
-      html += isGreen ? `<span class="capri-green">${slice}</span>` : slice;
-      i = j;
-    }
-    return html;
+    return String(str || '')
+      .replace(GREEN_SYNTAX_RE, '$1')
+      .replace(/\/v\/[ \t]?/gi, '')
+      .replace(/[ \t]+\/v\//gi, '');
   }
 
   const EDITOR_SYNTAX_RE = /(?:\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\/)|(?:^(\/\/[^\n]*)$)|(?:^(-> [^\n]*)$)/gm;
@@ -499,19 +462,12 @@
         const val = parseNumberFromLine(line);
         if (val !== null) {
           currentSec.total += val;
-          const bodyRaw = line.replace(/^\s*•\s*/, '');
-          const { plain, mask } = extractGreenMaskAndPlain(bodyRaw);
-          const cleanDesc = plain.replace(/[:\s][^:]*$/, '').trim();
-          const descStart = cleanDesc ? Math.max(0, plain.indexOf(cleanDesc)) : 0;
-          const descEnd = cleanDesc ? descStart + cleanDesc.length : 0;
-          const descHtml = cleanDesc
-            ? renderMaskedHTML(plain, mask, descStart, descEnd)
-            : 'Item';
-          const valGreen = mask.slice(descEnd).some(Boolean);
+          const isPaid = /\/v\//i.test(line);
+          const bodyClean = stripGreenMarkers(line.replace(/^\s*•\s*/, ''));
+          const cleanDesc = bodyClean.replace(/[:\s][^:]*$/, '').trim();
           currentSec.items.push({
             desc: cleanDesc || 'Item',
-            descHtml,
-            valGreen,
+            isPaid,
             val: val,
             line: line
           });
@@ -597,19 +553,14 @@
   // --- Atualização da Interface e Sumário ---
 
   function updateUI(parsedData) {
-    // Atualiza pílula discreta de resumo no topo direito
+    // Atualiza pílula discreta de resumo na sub-barra do editor
     if (editorSummaryPill && editorSummaryPillValue && parsedData && parsedData.summary) {
       const sum = parsedData.summary;
       const prefixEl = editorSummaryPill.querySelector('.pill-prefix');
-      if (sum.hasRecebido) {
-        if (prefixEl) prefixEl.textContent = 'Saldo:';
-        editorSummaryPillValue.textContent = `R$ ${formatBRL(sum.saldoLiquido)}`;
-        editorSummaryPill.classList.toggle('negative', sum.saldoLiquido < 0);
-      } else {
-        if (prefixEl) prefixEl.textContent = 'Total:';
-        editorSummaryPillValue.textContent = `R$ ${formatBRL(sum.totalGeral)}`;
-        editorSummaryPill.classList.remove('negative');
-      }
+      if (prefixEl) prefixEl.textContent = 'Saldo:';
+      const displayVal = sum.hasRecebido ? sum.saldoLiquido : sum.totalGeral;
+      editorSummaryPillValue.textContent = `R$ ${formatBRL(displayVal)}`;
+      editorSummaryPill.classList.toggle('negative', sum.hasRecebido && sum.saldoLiquido < 0);
     }
 
     // Atualiza Dashboard em Cards
@@ -661,12 +612,16 @@
       heroBalanceValue.innerHTML = formatBRLPartsHTML(sum.saldoLiquido);
       heroBalanceValue.className = `hero-value ${sum.saldoLiquido >= 0 ? 'positive' : 'negative'}`;
       heroIncome.innerHTML = formatBRLPartsHTML(sum.totalRecebido, true);
-      heroExpense.innerHTML = formatBRLPartsHTML(sum.totalDespesas);
+      heroExpense.innerHTML = sum.totalDespesas > 0
+        ? formatBRLPartsHTML(-Math.abs(sum.totalDespesas))
+        : formatBRLPartsHTML(0);
     } else {
       heroBalanceValue.innerHTML = formatBRLPartsHTML(sum.totalGeral);
       heroBalanceValue.className = 'hero-value';
       heroIncome.innerHTML = formatBRLPartsHTML(0);
-      heroExpense.innerHTML = formatBRLPartsHTML(sum.totalGeral);
+      heroExpense.innerHTML = sum.totalGeral > 0
+        ? formatBRLPartsHTML(-Math.abs(sum.totalGeral))
+        : formatBRLPartsHTML(0);
     }
 
     // Renderiza cada seção como um Card acordeão
@@ -692,17 +647,24 @@
 
       const itemsRows = sec.items.map((it) => `
         <div class="category-item-row">
-          <span class="category-item-desc">${it.descHtml || escapeHTML(it.desc)}</span>
-          <span class="category-item-val${it.valGreen ? ' capri-green' : ''}">${formatBRLPartsHTML(it.val)}</span>
+          <div class="category-item-desc-wrap">
+            <span class="category-item-desc">${escapeHTML(it.desc)}</span>
+            ${it.isPaid ? '<span class="item-paid-badge" title="Item marcado com /v/">✓ Pago</span>' : ''}
+          </div>
+          <span class="category-item-val">${formatBRLPartsHTML(it.val)}</span>
         </div>
       `).join('');
+
+      const cardTotalHTML = isIncome
+        ? formatBRLPartsHTML(sec.total, true)
+        : (sec.total > 0 ? formatBRLPartsHTML(-Math.abs(sec.total)) : formatBRLPartsHTML(sec.total));
 
       return `
         <div class="category-card${isCollapsed ? ' collapsed' : ''}" data-sec-key="${escapeHTML(secKey)}">
           <button type="button" class="category-card-header" data-sec-key="${escapeHTML(secKey)}" aria-expanded="${!isCollapsed}">
             <span class="category-title ${kindClass}">${escapeHTML(sec.cleanName)}</span>
             <span class="category-header-right">
-              <span class="category-total ${kindClass}">${formatBRLPartsHTML(sec.total, isIncome)}</span>
+              <span class="category-total ${kindClass}">${cardTotalHTML}</span>
               <svg class="category-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
@@ -762,9 +724,6 @@
     if (btnRedo) {
       btnRedo.disabled = !canRedo;
       btnRedo.classList.toggle('hidden', isCards);
-    }
-    if (editorSummaryPill) {
-      editorSummaryPill.classList.toggle('hidden', isCards);
     }
   }
 
@@ -1691,11 +1650,12 @@
       const item = document.createElement('div');
       item.className = `note-item ${note.id === currentNoteId ? 'active' : ''}`;
 
-      // Extrai somatório rápido da nota
+      // Extrai somatório rápido da nota com prefixo padronizado "Saldo:"
       const parsed = processDocument(note.content, 0, 0);
-      const sumText = parsed.summary.hasRecebido
-        ? `Saldo: R$ ${formatBRL(parsed.summary.saldoLiquido)}`
-        : `Total: R$ ${formatBRL(parsed.summary.totalGeral)}`;
+      const displayVal = parsed.summary.hasRecebido
+        ? parsed.summary.saldoLiquido
+        : parsed.summary.totalGeral;
+      const sumText = `Saldo: R$ ${formatBRL(displayVal)}`;
 
       item.innerHTML = `
         <div class="note-item-info">

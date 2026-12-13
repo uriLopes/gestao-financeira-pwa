@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=18.0">
+  <link rel="stylesheet" href="style.css?v=19.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately on #000000 */
     #capriLoadingScreen {
@@ -110,9 +110,6 @@
 
       <!-- Ações Rápidas do Topo -->
       <div class="top-actions">
-        <button id="editorSummaryPill" class="editor-summary-pill" title="Abrir Balanço do Mês" aria-label="Resumo financeiro da nota">
-          <span class="pill-prefix">Total:</span> <span id="editorSummaryPillValue">R$ 0,00</span>
-        </button>
         <button id="btnUndo" class="icon-btn history-btn" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10 14L5 9l5-5"></path>
@@ -153,6 +150,11 @@
       
       <!-- Visão 1: Bloco de Notas Inteligente -->
       <section id="editorView" class="view-section active">
+        <div id="editorSubbar" class="editor-subbar">
+          <button id="editorSummaryPill" class="editor-summary-pill" title="Abrir Balanço do Mês" aria-label="Resumo financeiro da nota">
+            <span class="pill-prefix">Saldo:</span> <span id="editorSummaryPillValue">R$ 0,00</span>
+          </button>
+        </div>
         <div class="editor-wrapper">
           <div
             id="editor"
@@ -445,6 +447,6 @@
 
   </div>
 
-  <script src="app.js?v=18.0"></script>
+  <script src="app.js?v=19.0"></script>
 </body>
 </html>
