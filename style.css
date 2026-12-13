@@ -3,11 +3,11 @@
 :root {
   color-scheme: dark;
   --bg-oled: #000000;
-  --bg-surface: #141416;
-  --bg-surface-elevated: #262629;
+  --bg-surface: #19191C;
+  --bg-surface-elevated: #2A2A2F;
   --bg-input: #141416;
-  --card-gradient: linear-gradient(180deg, #1C1C1F 0%, #141416 100%);
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --card-gradient: linear-gradient(180deg, #222226 0%, #19191C 100%);
+  --border-subtle: rgba(255, 255, 255, 0.12);
 
   --text-main: #FFFFFF;
   --text-muted: #8E8E93;
@@ -346,7 +346,7 @@ html, body {
 
 .summary-hero-card {
   background: var(--card-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 22px;
   padding: 20px;
   box-shadow: none;
@@ -368,8 +368,8 @@ html, body {
 }
 
 .hero-badge {
-  background-color: #262629;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #2A2A2F;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   padding: 4px 12px;
   border-radius: 9999px;
   font-size: 12px;
@@ -380,14 +380,14 @@ html, body {
 }
 
 .hero-badge.positive {
-  background-color: #262629;
-  border-color: rgba(255, 255, 255, 0.08);
+  background-color: #2A2A2F;
+  border-color: rgba(255, 255, 255, 0.10);
   color: #34D399;
 }
 
 .hero-badge.negative {
-  background-color: #262629;
-  border-color: rgba(255, 255, 255, 0.08);
+  background-color: #2A2A2F;
+  border-color: rgba(255, 255, 255, 0.10);
   color: #F87171;
 }
 
@@ -496,7 +496,7 @@ html, body {
 
 .category-card {
   background: var(--card-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 22px;
   padding: 16px 18px;
   box-shadow: none;
@@ -690,8 +690,8 @@ html, body {
   top: 0;
   left: 0;
   bottom: 0;
-  width: 310px;
-  max-width: 85vw;
+  width: 82vw;
+  max-width: 340px;
   background-color: var(--bg-oled);
   border-right: 1px solid var(--border-subtle);
   z-index: 50;
@@ -771,7 +771,7 @@ html, body {
 .account-square-card {
   width: 100%;
   background: var(--card-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
   padding: 10px 12px;
   box-shadow: none;
@@ -779,12 +779,12 @@ html, body {
 }
 
 .account-square-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.20);
 }
 
 .account-square-card.logged-in {
   background: var(--card-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 8px 10px;
 }
 
@@ -1068,8 +1068,8 @@ html, body {
 }
 
 .text-btn {
-  background-color: #262629;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #2A2A2F;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 9999px;
   color: #FFFFFF;
   font-family: var(--font-sans);
@@ -1081,20 +1081,21 @@ html, body {
 }
 
 .text-btn:hover {
-  background-color: #2E2E32;
-  border-color: rgba(255, 255, 255, 0.14);
+  background-color: #34343A;
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .text-btn:active {
   transform: scale(0.96);
 }
 
-/* Lista de Notas no Drawer - Cards monocromáticos neutros */
+/* Lista de Notas no Drawer - Cards AMOLED elevados com respiro inferior */
 .notes-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 8px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .note-item {
@@ -1104,14 +1105,14 @@ html, body {
   padding: 12px 14px;
   border-radius: 20px;
   background: var(--card-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
   box-shadow: none;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .note-item:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.20);
 }
 
 .note-item:active {
@@ -1120,7 +1121,7 @@ html, body {
 
 .note-item.active {
   background: var(--card-gradient);
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow: none;
 }
 
@@ -1142,7 +1143,7 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* Pílula de saldo neutra (#262629), com valor colorido apenas quando > 0 ou < 0 */
+/* Pílula interna de saldo (#2A2A2F), com valor colorido apenas quando > 0 ou < 0 */
 .note-item-sub {
   display: inline-flex;
   align-items: center;
@@ -1153,8 +1154,8 @@ html, body {
   color: #8E8E93;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  background-color: #262629;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #2A2A2F;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 9999px;
   padding: 3px 10px;
   box-shadow: none;
