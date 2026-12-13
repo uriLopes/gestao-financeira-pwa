@@ -144,6 +144,7 @@
   }
 
   function showToast(message) {
+    if (!toast) return;
     toast.textContent = message;
     toast.classList.remove('hidden');
     clearTimeout(toast._timeout);
@@ -1001,12 +1002,6 @@
       notes = [DEFAULT_INITIAL_NOTE];
       saveNotesToStorage();
     } else {
-      // Limpa qualquer resquício de anotações fictícias antigas na primeira nota
-      notes.forEach((n) => {
-        if (n.content && (n.content.includes('Rendimentos CDB') || n.content.includes('Salário Líquido') || n.content.includes('Recebido (R$: 5.350,00)'))) {
-          n.content = '';
-        }
-      });
       saveNotesToStorageLocalOnly();
     }
 
@@ -1063,13 +1058,13 @@
   function renderAvatarElement(element, avatar) {
     if (!element) return;
     if (!avatar) {
-      element.innerHTML = '👤';
+      element.textContent = '👤';
       return;
     }
     if (avatar.startsWith('data:image/') || avatar.startsWith('assets/') || avatar.startsWith('http')) {
-      element.innerHTML = `<img src="${avatar}" alt="Avatar">`;
+      element.innerHTML = `<img src="${escapeHTML(avatar)}" alt="Avatar">`;
     } else {
-      element.innerHTML = avatar;
+      element.textContent = avatar;
     }
   }
 
@@ -2099,6 +2094,10 @@
       if (modalNewNote) modalNewNote.classList.add('hidden');
     });
 
+    safeOn(modalNewNote, 'click', (e) => {
+      if (e.target === modalNewNote) modalNewNote.classList.add('hidden');
+    });
+
     safeOn(btnConfirmNewNote, 'click', () => {
       const title = inputNewNoteTitle ? inputNewNoteTitle.value.trim() : '';
       if (!title) return;
@@ -2123,6 +2122,10 @@
 
     safeOn(btnCancelDup, 'click', () => {
       if (modalDuplicate) modalDuplicate.classList.add('hidden');
+    });
+
+    safeOn(modalDuplicate, 'click', (e) => {
+      if (e.target === modalDuplicate) modalDuplicate.classList.add('hidden');
     });
 
     safeOn(btnConfirmDup, 'click', () => {
@@ -2178,6 +2181,16 @@
     setupPresetGrid(profileAvatarPresets, (avatar) => {
       selectedProfileAvatar = avatar;
       renderAvatarElement(profileCurrentAvatar, avatar);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      closeQuickMenu();
+      closeDrawer();
+      closeUserProfileModal();
+      closeFolderModal();
+      if (modalNewNote) modalNewNote.classList.add('hidden');
+      if (modalDuplicate) modalDuplicate.classList.add('hidden');
     });
   }
 
