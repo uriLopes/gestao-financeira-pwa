@@ -2,12 +2,16 @@
 
 :root {
   color-scheme: dark;
-  --bg-oled: #000000;
-  --bg-surface: #262629;
-  --bg-surface-elevated: #323236;
+  --background: #000000;
+  --card-background: #2B2A30;
+  --card-border: #343238;
+  --primary: #008F5A;
+  --bg-oled: var(--background);
+  --bg-surface: var(--card-background);
+  --bg-surface-elevated: #36353D;
   --bg-input: #141416;
-  --card-gradient: #262629;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --card-gradient: var(--card-background);
+  --border-subtle: var(--card-border);
 
   --text-main: #FFFFFF;
   --text-muted: #8E8E93;
@@ -372,9 +376,9 @@ html, body {
 }
 
 .summary-hero-card {
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   border-radius: 20px;
   padding: 20px;
   box-shadow: none;
@@ -459,7 +463,7 @@ html, body {
 .hero-ratio-track {
   width: 100%;
   height: 7px;
-  background-color: #323236;
+  background-color: var(--bg-surface-elevated);
   border-radius: 9999px;
   overflow: hidden;
 }
@@ -499,9 +503,9 @@ html, body {
 }
 
 .category-card {
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   border-radius: 20px;
   padding: 16px 18px;
   box-shadow: none;
@@ -581,7 +585,7 @@ html, body {
 .category-progress-bar {
   width: 100%;
   height: 5px;
-  background-color: #323236;
+  background-color: var(--bg-surface-elevated);
   border-radius: 9999px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -771,9 +775,9 @@ html, body {
 
 .account-square-card {
   width: 100%;
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   border-radius: 20px;
   padding: 10px 12px;
   box-shadow: none;
@@ -781,13 +785,13 @@ html, body {
 }
 
 .account-square-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
 .account-square-card.logged-in {
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   padding: 8px 10px;
 }
 
@@ -924,9 +928,9 @@ html, body {
 }
 
 .text-btn {
-  background-color: #323236;
+  background-color: var(--bg-surface-elevated);
   background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border);
   border-radius: 9999px;
   color: #FFFFFF;
   font-family: var(--font-sans);
@@ -938,7 +942,7 @@ html, body {
 }
 
 .text-btn:hover {
-  background-color: #3A3A40;
+  background-color: #42404A;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
@@ -946,7 +950,7 @@ html, body {
   transform: scale(0.96);
 }
 
-/* Lista de Notas no Drawer - Cards sólidos #262629 com respiro inferior */
+/* Lista de Notas no Drawer - Cards sólidos var(--card-background) */
 .notes-list {
   display: flex;
   flex-direction: column;
@@ -961,16 +965,16 @@ html, body {
   justify-content: space-between;
   padding: 12px 14px;
   border-radius: 20px;
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   cursor: pointer;
   box-shadow: none;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .note-item:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 .note-item:active {
@@ -978,9 +982,9 @@ html, body {
 }
 
 .note-item.active {
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.20);
+  border: 1px solid #4A4852 !important;
   box-shadow: none;
 }
 
@@ -1002,7 +1006,7 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* Pílula interna de saldo (#323236), com valor colorido apenas quando > 0 ou < 0 */
+/* Pílula interna de saldo, com valor colorido apenas quando > 0 ou < 0 */
 .note-item-sub {
   display: inline-flex;
   align-items: center;
@@ -1013,9 +1017,9 @@ html, body {
   color: #8E8E93;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  background-color: #323236;
+  background-color: var(--bg-surface-elevated);
   background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border);
   border-radius: 9999px;
   padding: 3px 10px;
   box-shadow: none;
@@ -1119,9 +1123,9 @@ html, body {
 .modal-card {
   width: 100%;
   max-width: 380px;
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   border-radius: 20px;
   padding: 24px;
   display: flex;
@@ -1325,9 +1329,9 @@ html, body {
 
 /* --- Modal Perfil do Usuário (Formato Squircle) --- */
 .profile-modal-card {
-  background-color: #262629;
+  background: var(--card-background) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--card-border) !important;
   border-radius: 20px;
   padding: 24px;
   max-width: 372px;
@@ -1610,7 +1614,7 @@ html, body {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* 3. Dock Flutuante Inferior (wrapper transparente + pílula sólida #262629 sem blur/halo/sombra) */
+  /* 3. Dock Flutuante Inferior (wrapper transparente + pílula sólida var(--card-background) sem blur/halo/sombra) */
   .mobile-bottom-dock-wrap {
     position: fixed;
     left: 0;
@@ -1633,12 +1637,12 @@ html, body {
     gap: 8px;
     padding: 6px;
     border-radius: 9999px;
-    background-color: #262629;
+    background: var(--card-background) !important;
     background-image: none !important;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--card-border) !important;
     box-shadow: none;
     pointer-events: auto;
     transform: translateZ(0);
@@ -1650,9 +1654,9 @@ html, body {
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background-color: #323236;
+    background-color: var(--bg-surface-elevated);
     background-image: none;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--card-border);
     box-shadow: none;
     color: #E4E4E7;
     display: inline-flex;
@@ -1663,7 +1667,7 @@ html, body {
   }
 
   .dock-circle-btn:active {
-    background-color: #3D3D44;
+    background-color: #42404A;
   }
 
   .dock-circle-btn:disabled {
@@ -1676,9 +1680,9 @@ html, body {
     height: 42px;
     padding: 0 18px;
     border-radius: 9999px;
-    background-color: #323236;
+    background-color: var(--bg-surface-elevated);
     background-image: none;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--card-border);
     box-shadow: none;
     color: #E4E4E7;
     font-family: var(--font-sans);
@@ -1693,7 +1697,7 @@ html, body {
   }
 
   .dock-pill-btn:active {
-    background-color: #3D3D44;
+    background-color: #42404A;
   }
 
   .dock-pill-content {
