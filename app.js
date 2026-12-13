@@ -51,6 +51,8 @@
   const fileInputMarkdown = document.getElementById('fileInputMarkdown');
 
   // Top quick dropdown & ações do header
+  const editorSummaryPill = document.getElementById('editorSummaryPill');
+  const editorSummaryPillValue = document.getElementById('editorSummaryPillValue');
   const btnUndo = document.getElementById('btnUndo');
   const btnRedo = document.getElementById('btnRedo');
   const btnMore = document.getElementById('btnMore');
@@ -187,15 +189,33 @@
     return html;
   }
 
-  function hasUnconvertedGreenSyntax(root) {
+  const EDITOR_SYNTAX_RE = /(?:\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\/)|(?:^(\/\/[^\n]*)$)|(?:^(-> [^\n]*)$)/gm;
+
+  function hasUnconvertedGreenSyntax(root, rawText = '') {
     if (!root) return false;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
-      if (node.parentElement && node.parentElement.closest('.capri-green')) continue;
+      const parentEl = node.parentElement;
+      if (parentEl && parentEl.closest('.capri-green')) continue;
       GREEN_SYNTAX_RE.lastIndex = 0;
       if (GREEN_SYNTAX_RE.test(node.nodeValue || '')) return true;
     }
+
+    // Verifica destaques sutis de //comando e -> Seção sem re-renderizar a cada tecla
+    for (const el of root.querySelectorAll('.capri-slash-hint')) {
+      if (!(el.textContent || '').startsWith('//')) return true;
+    }
+    for (const el of root.querySelectorAll('.capri-sec-header')) {
+      if (!(el.textContent || '').startsWith('-> ')) return true;
+    }
+
+    const lines = String(rawText || '').split('\n');
+    const slashCount = lines.filter((l) => l.startsWith('//')).length;
+    const secCount = lines.filter((l) => l.startsWith('-> ')).length;
+    if (root.querySelectorAll('.capri-slash-hint').length !== slashCount) return true;
+    if (root.querySelectorAll('.capri-sec-header').length !== secCount) return true;
+
     return false;
   }
 
@@ -332,9 +352,9 @@
     }
 
     let lastIndex = 0;
-    GREEN_SYNTAX_RE.lastIndex = 0;
+    EDITOR_SYNTAX_RE.lastIndex = 0;
     let m;
-    while ((m = GREEN_SYNTAX_RE.exec(text)) !== null) {
+    while ((m = EDITOR_SYNTAX_RE.exec(text)) !== null) {
       if (m.index > lastIndex) {
         const plainChunk = text.slice(lastIndex, m.index);
         const tn = document.createTextNode(plainChunk);
@@ -342,20 +362,32 @@
         checkTargets(tn, lastIndex, m.index, false);
       }
 
-      const fullMatch = m[0];
-      const inner = m[1];
-      const innerOffsetInMatch = fullMatch.indexOf(inner);
-      const innerAbsStart = m.index + innerOffsetInMatch;
-      const innerAbsEnd = innerAbsStart + inner.length;
+      if (m[1] !== undefined) {
+        // /v/ texto /v/ (oculta marcadores /v/ e colore em verde)
+        const fullMatch = m[0];
+        const inner = m[1];
+        const innerOffsetInMatch = fullMatch.indexOf(inner);
+        const innerAbsStart = m.index + innerOffsetInMatch;
+        const innerAbsEnd = innerAbsStart + inner.length;
 
-      const span = document.createElement('span');
-      span.className = 'capri-green';
-      const innerTn = document.createTextNode(inner);
-      span.appendChild(innerTn);
-      frag.appendChild(span);
+        const span = document.createElement('span');
+        span.className = 'capri-green';
+        const innerTn = document.createTextNode(inner);
+        span.appendChild(innerTn);
+        frag.appendChild(span);
 
-      checkTargets(innerTn, innerAbsStart, innerAbsEnd, true, m.index, m.index + fullMatch.length);
-      lastIndex = m.index + fullMatch.length;
+        checkTargets(innerTn, innerAbsStart, innerAbsEnd, true, m.index, m.index + fullMatch.length);
+      } else {
+        // //comando ou -> Seção (preserva texto exato, aplicando classe sutil)
+        const span = document.createElement('span');
+        span.className = m[2] !== undefined ? 'capri-slash-hint' : 'capri-sec-header';
+        const innerTn = document.createTextNode(m[0]);
+        span.appendChild(innerTn);
+        frag.appendChild(span);
+        checkTargets(innerTn, m.index, m.index + m[0].length, false);
+      }
+
+      lastIndex = m.index + m[0].length;
     }
 
     if (lastIndex < text.length || text.length === 0) {
@@ -559,6 +591,21 @@
   // --- Atualização da Interface e Sumário ---
 
   function updateUI(parsedData) {
+    // Atualiza pílula discreta de resumo no topo direito
+    if (editorSummaryPill && editorSummaryPillValue && parsedData && parsedData.summary) {
+      const sum = parsedData.summary;
+      const prefixEl = editorSummaryPill.querySelector('.pill-prefix');
+      if (sum.hasRecebido) {
+        if (prefixEl) prefixEl.textContent = 'Saldo:';
+        editorSummaryPillValue.textContent = `R$ ${formatBRL(sum.saldoLiquido)}`;
+        editorSummaryPill.classList.toggle('negative', sum.saldoLiquido < 0);
+      } else {
+        if (prefixEl) prefixEl.textContent = 'Total:';
+        editorSummaryPillValue.textContent = `R$ ${formatBRL(sum.totalGeral)}`;
+        editorSummaryPill.classList.remove('negative');
+      }
+    }
+
     // Atualiza Dashboard em Cards
     updateCardsView(parsedData);
   }
@@ -665,6 +712,9 @@
       btnRedo.disabled = !canRedo;
       btnRedo.classList.toggle('hidden', isCards);
     }
+    if (editorSummaryPill) {
+      editorSummaryPill.classList.toggle('hidden', isCards);
+    }
   }
 
   function recordHistorySnapshot(text, selStart, selEnd, forceNew = false) {
@@ -768,7 +818,7 @@
     const parsed = processDocument(raw, selStart, selEnd);
     const needsDomSync =
       parsed.text !== raw ||
-      hasUnconvertedGreenSyntax(editor) ||
+      hasUnconvertedGreenSyntax(editor, raw) ||
       hasStrayBlockTags(editor);
 
     if (needsDomSync) {
@@ -777,7 +827,7 @@
       isUpdatingFromParser = false;
     }
 
-    const forceStep = forceHistoryStep === true || hasUnconvertedGreenSyntax(editor);
+    const forceStep = forceHistoryStep === true || needsDomSync;
     recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, forceStep);
     updateUI(parsed);
     saveCurrentNoteDebounced();
@@ -1190,9 +1240,9 @@
 
     if (folderState === 'connected' && localDirHandle) {
       if (folderStatusTitle) folderStatusTitle.textContent = localDirHandle.name;
-      if (folderStatusSub) folderStatusSub.textContent = `${notes.length} arquivo(s) .md • Offline`;
+      if (folderStatusSub) folderStatusSub.textContent = `${notes.length} arquivo(s) .md • Sincronizado`;
       if (folderStatusBadge) {
-        folderStatusBadge.textContent = '.MD Ativo';
+        folderStatusBadge.textContent = '.md Ativo';
         folderStatusBadge.classList.add('connected');
       }
     } else if (folderState === 'needs_permission' && localDirHandle) {
@@ -1204,12 +1254,12 @@
       }
     } else if (folderState === 'unsupported') {
       if (folderStatusTitle) folderStatusTitle.textContent = 'Armazenamento Local';
-      if (folderStatusSub) folderStatusSub.textContent = 'Importe/exporte arquivos .md';
-      if (folderStatusBadge) folderStatusBadge.textContent = 'Offline';
+      if (folderStatusSub) folderStatusSub.textContent = 'Importe ou exporte arquivos .md';
+      if (folderStatusBadge) folderStatusBadge.textContent = 'Local';
     } else {
       if (folderStatusTitle) folderStatusTitle.textContent = 'Pasta Local (.md)';
       if (folderStatusSub) folderStatusSub.textContent = 'Nenhuma pasta vinculada';
-      if (folderStatusBadge) folderStatusBadge.textContent = 'Offline';
+      if (folderStatusBadge) folderStatusBadge.textContent = 'Local';
     }
   }
 
@@ -1887,8 +1937,12 @@
     safeOn(editor, 'input', handleEditorInput);
     safeOn(editor, 'keydown', handleEditorKeyDown);
     safeOn(editor, 'paste', handleEditorPaste);
+    safeOn(editor ? editor.parentElement : null, 'click', (e) => {
+      if (e.target === editor.parentElement) editor.focus();
+    });
     safeOn(btnUndo, 'click', undoEditorAction);
     safeOn(btnRedo, 'click', redoEditorAction);
+    safeOn(editorSummaryPill, 'click', toggleView);
 
     // Alternar Visão no Header
     safeOn(btnToggleView, 'click', toggleView);
@@ -2015,7 +2069,9 @@
 
     // Pasta Local (.md Markdown) & Perfil Local (100% Offline)
     safeOn(btnOpenFolderModal, 'click', openFolderModal);
-    safeOn(btnCloseFolderModal, 'click', closeFolderModal);
+    document.querySelectorAll('.folder-close-trigger').forEach((btn) => {
+      safeOn(btn, 'click', closeFolderModal);
+    });
     safeOn(modalLocalFolder, 'click', (e) => {
       if (e.target === modalLocalFolder) closeFolderModal();
     });

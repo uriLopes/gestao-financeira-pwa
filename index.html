@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#111214">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=16.0">
+  <link rel="stylesheet" href="style.css?v=17.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately on #000000 */
     #capriLoadingScreen {
@@ -110,6 +110,9 @@
 
       <!-- Ações Rápidas do Topo -->
       <div class="top-actions">
+        <button id="editorSummaryPill" class="editor-summary-pill" title="Abrir Balanço do Mês" aria-label="Resumo financeiro da nota">
+          <span class="pill-prefix">Total:</span> <span id="editorSummaryPillValue">R$ 0,00</span>
+        </button>
         <button id="btnUndo" class="icon-btn history-btn" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10 14L5 9l5-5"></path>
@@ -249,7 +252,7 @@
         <div class="drawer-section">
           <div class="section-title-wrap">
             <span class="section-title">SUAS NOTAS</span>
-            <button id="btnNewNoteDrawer" class="text-btn">add nota</button>
+            <button id="btnNewNoteDrawer" class="text-btn">+ Nova nota</button>
           </div>
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
@@ -363,9 +366,9 @@
 
         <div id="profileMsgError" class="auth-msg error hidden" style="margin-bottom: 12px;"></div>
 
-        <div class="profile-modal-actions">
+        <div class="profile-modal-actions-row">
+          <button id="btnCloseProfileModal" class="modal-btn ghost">Fechar</button>
           <button id="btnSaveProfile" class="modal-btn success">Salvar Alterações</button>
-          <button id="btnCloseProfileModal" class="modal-btn danger">Fechar</button>
         </div>
       </div>
     </div>
@@ -379,38 +382,50 @@
           </div>
           <div class="profile-modal-intro">
             <h3 id="folderStatusTitle" class="modal-title" style="margin-bottom: 2px;">Pasta Local (.md)</h3>
-            <span id="folderStatusSub" class="profile-email-tag">Offline no dispositivo</span>
+            <span id="folderStatusSub" class="profile-email-tag">Armazenamento local</span>
           </div>
-          <span id="folderStatusBadge" class="folder-pill-badge">Offline</span>
+          <span id="folderStatusBadge" class="folder-pill-badge">Local</span>
         </div>
 
         <!-- Estado: Não vinculado -->
-        <div id="folderStateUnlinked" class="profile-modal-actions">
-          <button id="btnPickLocalFolder" class="modal-btn success">Selecionar Pasta (.md)</button>
+        <div id="folderStateUnlinked" class="profile-modal-actions-row">
+          <button id="btnCloseFolderUnlinked" class="modal-btn ghost folder-close-trigger">Fechar</button>
+          <button id="btnPickLocalFolder" class="modal-btn success">Selecionar Pasta</button>
         </div>
 
         <!-- Estado: Aguardando permissão para reativar -->
         <div id="folderStateNeedsPermission" class="profile-modal-actions hidden">
-          <button id="btnReconnectLocalFolder" class="modal-btn success">Reativar Pasta</button>
-          <button id="btnChangeFolderFromPrompt" class="modal-btn secondary">Trocar Pasta</button>
-          <button id="btnUnlinkFolderFromPrompt" class="modal-btn danger">Desvincular Pasta</button>
+          <div class="profile-modal-actions-row">
+            <button id="btnChangeFolderFromPrompt" class="modal-btn secondary">Trocar Pasta</button>
+            <button id="btnUnlinkFolderFromPrompt" class="modal-btn danger">Desvincular</button>
+          </div>
+          <div class="profile-modal-actions-row">
+            <button id="btnCloseFolderNeedsPerm" class="modal-btn ghost folder-close-trigger">Fechar</button>
+            <button id="btnReconnectLocalFolder" class="modal-btn success">Reativar Pasta</button>
+          </div>
         </div>
 
         <!-- Estado: Pasta conectada -->
         <div id="folderStateConnected" class="profile-modal-actions hidden">
-          <button id="btnSyncLocalFolder" class="modal-btn success">Sincronizar .md</button>
-          <button id="btnChangeLocalFolder" class="modal-btn secondary">Trocar Pasta</button>
-          <button id="btnUnlinkLocalFolder" class="modal-btn danger">Desvincular Pasta</button>
+          <div class="profile-modal-actions-row">
+            <button id="btnChangeLocalFolder" class="modal-btn secondary">Trocar Pasta</button>
+            <button id="btnUnlinkLocalFolder" class="modal-btn danger">Desvincular</button>
+          </div>
+          <div class="profile-modal-actions-row">
+            <button id="btnCloseFolderModal" class="modal-btn ghost folder-close-trigger">Fechar</button>
+            <button id="btnSyncLocalFolder" class="modal-btn success">Sincronizar .md</button>
+          </div>
         </div>
 
         <!-- Fallback para navegadores sem File System Access API -->
         <div id="folderStateFallback" class="profile-modal-actions hidden">
-          <button id="btnFallbackImportMd" class="modal-btn success">Importar .md</button>
-          <button id="btnFallbackExportMd" class="modal-btn secondary">Exportar .md</button>
-        </div>
-
-        <div class="profile-modal-actions" style="margin-top: 8px;">
-          <button id="btnCloseFolderModal" class="modal-btn secondary">Fechar</button>
+          <div class="profile-modal-actions-row">
+            <button id="btnFallbackImportMd" class="modal-btn secondary">Importar .md</button>
+            <button id="btnFallbackExportMd" class="modal-btn success">Exportar .md</button>
+          </div>
+          <div class="profile-modal-actions-row">
+            <button id="btnCloseFolderFallback" class="modal-btn ghost folder-close-trigger">Fechar</button>
+          </div>
         </div>
       </div>
     </div>
@@ -420,6 +435,6 @@
 
   </div>
 
-  <script src="app.js?v=16.0"></script>
+  <script src="app.js?v=17.0"></script>
 </body>
 </html>
