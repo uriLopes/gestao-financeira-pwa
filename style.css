@@ -170,11 +170,20 @@ html, body {
   -webkit-user-select: text;
 }
 
-.editor-textarea::placeholder {
+.editor-textarea.is-empty::before {
+  content: attr(data-placeholder);
   color: var(--text-dim);
   font-style: italic;
   font-size: 14.5px;
   line-height: 1.6;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+.capri-green,
+.category-item-val.capri-green,
+.category-item-desc .capri-green {
+  color: var(--accent-emerald);
 }
 
 /* Visão de Cards / Dashboard */

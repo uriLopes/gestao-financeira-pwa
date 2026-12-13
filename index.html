@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=14.0">
+  <link rel="stylesheet" href="style.css?v=15.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately on #000000 */
     #capriLoadingScreen {
@@ -150,15 +150,17 @@
       <!-- Visão 1: Bloco de Notas Inteligente -->
       <section id="editorView" class="view-section active">
         <div class="editor-wrapper">
-          <textarea
+          <div
             id="editor"
-            class="editor-textarea"
+            class="editor-textarea is-empty"
+            contenteditable="true"
+            role="textbox"
+            aria-multiline="true"
             spellcheck="false"
-            autocomplete="off"
             autocorrect="off"
             autocapitalize="off"
-            placeholder="Comece digitando //nome para criar uma seção...&#10;Ex: //gastos essenciais&#10;• Aluguel: 1200"
-          ></textarea>
+            data-placeholder="Comece digitando //nome para criar uma seção...&#10;Ex: //gastos essenciais&#10;• Aluguel: 1200&#10;Use /v/ texto /v/ para escrever em verde"
+          ></div>
         </div>
       </section>
 
@@ -419,6 +421,6 @@
 
   </div>
 
-  <script src="app.js?v=14.0"></script>
+  <script src="app.js?v=15.0"></script>
 </body>
 </html>

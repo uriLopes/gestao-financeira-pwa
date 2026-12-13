@@ -140,10 +140,281 @@
     }, 2400);
   }
 
-  // --- Parser de Números e Linhas ---
+  // --- Parser de Números e Linhas + Marcação Verde (/v/ texto /v/) ---
+  const GREEN_SYNTAX_RE = /\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\//g;
+
+  function stripGreenMarkers(str) {
+    return String(str || '').replace(GREEN_SYNTAX_RE, '$1');
+  }
+
+  function extractGreenMaskAndPlain(raw) {
+    const str = String(raw || '');
+    let plain = '';
+    const mask = [];
+    let lastIndex = 0;
+    GREEN_SYNTAX_RE.lastIndex = 0;
+    let m;
+    while ((m = GREEN_SYNTAX_RE.exec(str)) !== null) {
+      if (m.index > lastIndex) {
+        const chunk = str.slice(lastIndex, m.index);
+        plain += chunk;
+        for (let i = 0; i < chunk.length; i++) mask.push(false);
+      }
+      const inner = m[1];
+      plain += inner;
+      for (let i = 0; i < inner.length; i++) mask.push(true);
+      lastIndex = m.index + m[0].length;
+    }
+    if (lastIndex < str.length) {
+      const tail = str.slice(lastIndex);
+      plain += tail;
+      for (let i = 0; i < tail.length; i++) mask.push(false);
+    }
+    return { plain, mask };
+  }
+
+  function renderMaskedHTML(text, mask, startIdx = 0, endIdx = text.length) {
+    let html = '';
+    let i = startIdx;
+    while (i < endIdx) {
+      const isGreen = Boolean(mask[i]);
+      let j = i + 1;
+      while (j < endIdx && Boolean(mask[j]) === isGreen) j++;
+      const slice = escapeHTML(text.slice(i, j));
+      html += isGreen ? `<span class="capri-green">${slice}</span>` : slice;
+      i = j;
+    }
+    return html;
+  }
+
+  function hasUnconvertedGreenSyntax(root) {
+    if (!root) return false;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && node.parentElement.closest('.capri-green')) continue;
+      GREEN_SYNTAX_RE.lastIndex = 0;
+      if (GREEN_SYNTAX_RE.test(node.nodeValue || '')) return true;
+    }
+    return false;
+  }
+
+  function hasStrayBlockTags(root) {
+    if (!root) return false;
+    for (const child of root.childNodes) {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        const tag = child.nodeName;
+        if (tag === 'DIV' || tag === 'P') return true;
+        if (tag === 'BR' && !child.hasAttribute('data-capri-sentinel')) return true;
+      }
+    }
+    return false;
+  }
+
+  function getEditorState() {
+    if (!editor) return { text: '', selStart: 0, selEnd: 0 };
+
+    // Limpa <br> órfão deixado pelo navegador ao apagar tudo (Ctrl+A + Backspace)
+    if (
+      editor.childNodes.length === 1 &&
+      editor.firstChild.nodeType === Node.ELEMENT_NODE &&
+      editor.firstChild.nodeName === 'BR'
+    ) {
+      return { text: '', selStart: 0, selEnd: 0 };
+    }
+
+    const sel = window.getSelection();
+    const anchorNode = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+    const anchorOffset = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startOffset : 0;
+    const focusNode = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).endContainer : null;
+    const focusOffset = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).endOffset : 0;
+
+    let buf = '';
+    let selStart = null;
+    let selEnd = null;
+
+    function recordBoundary(domNode, childIdx, textOffset) {
+      if (domNode === anchorNode && (childIdx !== null ? anchorOffset === childIdx : true)) {
+        if (selStart === null) selStart = buf.length + (textOffset || 0);
+      }
+      if (domNode === focusNode && (childIdx !== null ? focusOffset === childIdx : true)) {
+        if (selEnd === null) selEnd = buf.length + (textOffset || 0);
+      }
+    }
+
+    function walk(parent, insideGreen = false) {
+      const children = parent.childNodes;
+      for (let i = 0; i < children.length; i++) {
+        recordBoundary(parent, i, 0);
+        const child = children[i];
+
+        if (child.nodeType === Node.TEXT_NODE) {
+          const val = child.nodeValue || '';
+          if (child === anchorNode && selStart === null) {
+            selStart = buf.length + Math.min(anchorOffset, val.length);
+          }
+          if (child === focusNode && selEnd === null) {
+            selEnd = buf.length + Math.min(focusOffset, val.length);
+          }
+          buf += val;
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          const tag = child.nodeName;
+          if (tag === 'BR') {
+            if (!child.hasAttribute('data-capri-sentinel')) {
+              buf += '\n';
+            }
+          } else if (child.classList.contains('capri-green') && !insideGreen) {
+            const innerText = child.textContent || '';
+            if (innerText.length > 0) {
+              buf += '/v/ ';
+              walk(child, true);
+              buf += ' /v/';
+            } else {
+              recordBoundary(child, 0, 0);
+            }
+          } else if (tag === 'DIV' || tag === 'P') {
+            if (buf.length > 0 && !buf.endsWith('\n')) {
+              buf += '\n';
+            }
+            walk(child, insideGreen);
+          } else {
+            walk(child, insideGreen);
+          }
+        }
+      }
+      recordBoundary(parent, children.length, 0);
+    }
+
+    walk(editor, false);
+
+    if (selStart === null) selStart = buf.length;
+    if (selEnd === null) selEnd = selStart;
+    return { text: buf, selStart, selEnd };
+  }
+
+  function getEditorText() {
+    return getEditorState().text;
+  }
+
+  function updateEditorEmptyClass(textVal) {
+    if (!editor) return;
+    editor.classList.toggle('is-empty', !textVal || textVal.length === 0);
+  }
+
+  function setEditorState(plainText, selStart = null, selEnd = null, restoreSelection = true) {
+    if (!editor) return;
+    const text = String(plainText || '');
+    const frag = document.createDocumentFragment();
+    const targetStart = selStart !== null ? Math.max(0, Math.min(text.length, selStart)) : null;
+    const targetEnd = selEnd !== null ? Math.max(0, Math.min(text.length, selEnd)) : targetStart;
+
+    let startLoc = null;
+    let endLoc = null;
+
+    function checkTargets(node, srcStart, srcEnd, isSpanInner = false, matchStart = 0, matchEnd = 0) {
+      if (!restoreSelection) return;
+      if (targetStart !== null && startLoc === null) {
+        if (!isSpanInner && targetStart >= srcStart && targetStart <= srcEnd) {
+          startLoc = { node, offset: targetStart - srcStart };
+        } else if (isSpanInner && targetStart >= matchStart && targetStart < matchEnd) {
+          const innerOff = Math.max(0, Math.min(srcEnd - srcStart, targetStart - srcStart));
+          startLoc = { node, offset: innerOff };
+        }
+      }
+      if (targetEnd !== null && endLoc === null) {
+        if (!isSpanInner && targetEnd >= srcStart && targetEnd <= srcEnd) {
+          endLoc = { node, offset: targetEnd - srcStart };
+        } else if (isSpanInner && targetEnd >= matchStart && targetEnd < matchEnd) {
+          const innerOff = Math.max(0, Math.min(srcEnd - srcStart, targetEnd - srcStart));
+          endLoc = { node, offset: innerOff };
+        }
+      }
+    }
+
+    let lastIndex = 0;
+    GREEN_SYNTAX_RE.lastIndex = 0;
+    let m;
+    while ((m = GREEN_SYNTAX_RE.exec(text)) !== null) {
+      if (m.index > lastIndex) {
+        const plainChunk = text.slice(lastIndex, m.index);
+        const tn = document.createTextNode(plainChunk);
+        frag.appendChild(tn);
+        checkTargets(tn, lastIndex, m.index, false);
+      }
+
+      const fullMatch = m[0];
+      const inner = m[1];
+      const innerOffsetInMatch = fullMatch.indexOf(inner);
+      const innerAbsStart = m.index + innerOffsetInMatch;
+      const innerAbsEnd = innerAbsStart + inner.length;
+
+      const span = document.createElement('span');
+      span.className = 'capri-green';
+      const innerTn = document.createTextNode(inner);
+      span.appendChild(innerTn);
+      frag.appendChild(span);
+
+      checkTargets(innerTn, innerAbsStart, innerAbsEnd, true, m.index, m.index + fullMatch.length);
+      lastIndex = m.index + fullMatch.length;
+    }
+
+    if (lastIndex < text.length || text.length === 0) {
+      const tail = text.slice(lastIndex);
+      if (tail.length > 0) {
+        const tn = document.createTextNode(tail);
+        frag.appendChild(tn);
+        checkTargets(tn, lastIndex, text.length, false);
+      }
+    } else if (lastIndex === text.length && text.length > 0) {
+      // Nó de texto vazio após span verde para permitir digitação normal branca após /v/ ... /v/
+      const afterTn = document.createTextNode('');
+      frag.appendChild(afterTn);
+      checkTargets(afterTn, text.length, text.length, false);
+    }
+
+    if (text.endsWith('\n')) {
+      const caretNode = document.createTextNode('');
+      frag.appendChild(caretNode);
+      if (restoreSelection && targetStart === text.length && startLoc === null) {
+        startLoc = { node: caretNode, offset: 0 };
+      }
+      if (restoreSelection && targetEnd === text.length && endLoc === null) {
+        endLoc = { node: caretNode, offset: 0 };
+      }
+      const sentinelBr = document.createElement('br');
+      sentinelBr.setAttribute('data-capri-sentinel', '1');
+      frag.appendChild(sentinelBr);
+    }
+
+    editor.innerHTML = '';
+    editor.appendChild(frag);
+    updateEditorEmptyClass(text);
+
+    if (restoreSelection && targetStart !== null && document.activeElement === editor) {
+      const sel = window.getSelection();
+      if (sel) {
+        try {
+          const range = document.createRange();
+          if (startLoc) {
+            range.setStart(startLoc.node, startLoc.offset);
+          } else {
+            range.selectNodeContents(editor);
+            range.collapse(false);
+          }
+          if (endLoc) {
+            range.setEnd(endLoc.node, endLoc.offset);
+          } else {
+            range.collapse(true);
+          }
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } catch (err) {}
+      }
+    }
+  }
 
   function parseNumberFromLine(line) {
-    const trimmed = line.trim();
+    const trimmed = stripGreenMarkers(line).trim();
     if (trimmed.startsWith('->') || trimmed.startsWith('//')) return null;
 
     // Busca número no fim da linha: com ou sem :, R$, negativos (-15,00)
@@ -177,10 +448,11 @@
       const headerMatch = line.match(/^->\s*([^(]+?)(?:\s*\(.*)?$/);
 
       if (headerMatch) {
+        const cleanSecName = capitalizeWords(stripGreenMarkers(headerMatch[1]).trim());
         currentSec = {
           lineIndex: i,
           rawName: headerMatch[1].trim(),
-          cleanName: capitalizeWords(headerMatch[1].trim()),
+          cleanName: cleanSecName,
           total: 0,
           items: []
         };
@@ -189,9 +461,19 @@
         const val = parseNumberFromLine(line);
         if (val !== null) {
           currentSec.total += val;
-          const cleanDesc = line.replace(/^\s*•\s*/, '').replace(/[:\s][^:]*$/, '').trim();
+          const bodyRaw = line.replace(/^\s*•\s*/, '');
+          const { plain, mask } = extractGreenMaskAndPlain(bodyRaw);
+          const cleanDesc = plain.replace(/[:\s][^:]*$/, '').trim();
+          const descStart = cleanDesc ? Math.max(0, plain.indexOf(cleanDesc)) : 0;
+          const descEnd = cleanDesc ? descStart + cleanDesc.length : 0;
+          const descHtml = cleanDesc
+            ? renderMaskedHTML(plain, mask, descStart, descEnd)
+            : 'Item';
+          const valGreen = mask.slice(descEnd).some(Boolean);
           currentSec.items.push({
             desc: cleanDesc || 'Item',
+            descHtml,
+            valGreen,
             val: val,
             line: line
           });
@@ -317,8 +599,8 @@
 
       const itemsRows = sec.items.map((it) => `
         <div class="category-item-row">
-          <span class="category-item-desc">• ${escapeHTML(it.desc)}</span>
-          <span class="category-item-val">R$ ${formatBRL(it.val)}</span>
+          <span class="category-item-desc">• ${it.descHtml || escapeHTML(it.desc)}</span>
+          <span class="category-item-val${it.valGreen ? ' capri-green' : ''}">R$ ${formatBRL(it.val)}</span>
         </div>
       `).join('');
 
@@ -371,7 +653,7 @@
 
   function updateHistoryButtons() {
     const isCards = currentView === 'cards';
-    const hist = getNoteHistory(currentNoteId, editor ? editor.value : '');
+    const hist = getNoteHistory(currentNoteId, editor ? getEditorText() : '');
     const canUndo = Boolean(hist && hist.index > 0);
     const canRedo = Boolean(hist && hist.index < hist.entries.length - 1);
 
@@ -435,13 +717,10 @@
     const parsed = processDocument(entry.text, entry.selStart, entry.selEnd);
 
     isUpdatingFromParser = true;
-    editor.value = parsed.text;
     const clampedStart = Math.min(entry.selStart ?? parsed.text.length, parsed.text.length);
     const clampedEnd = Math.min(entry.selEnd ?? clampedStart, parsed.text.length);
-    try {
-      editor.focus();
-      editor.setSelectionRange(clampedStart, clampedEnd);
-    } catch (err) {}
+    if (editor) editor.focus();
+    setEditorState(parsed.text, clampedStart, clampedEnd, true);
     isUpdatingFromParser = false;
 
     updateUI(parsed);
@@ -458,7 +737,7 @@
 
   function undoEditorAction() {
     if (currentView !== 'editor') return;
-    const hist = getNoteHistory(currentNoteId, editor.value);
+    const hist = getNoteHistory(currentNoteId, getEditorText());
     if (!hist || hist.index <= 0) return;
     hist.index -= 1;
     hist.lastMode = null;
@@ -467,7 +746,7 @@
 
   function redoEditorAction() {
     if (currentView !== 'editor') return;
-    const hist = getNoteHistory(currentNoteId, editor.value);
+    const hist = getNoteHistory(currentNoteId, getEditorText());
     if (!hist || hist.index >= hist.entries.length - 1) return;
     hist.index += 1;
     hist.lastMode = null;
@@ -479,22 +758,80 @@
   function handleEditorInput(forceHistoryStep = false) {
     if (isUpdatingFromParser) return;
 
-    const raw = editor.value;
-    const selStart = editor.selectionStart;
-    const selEnd = editor.selectionEnd;
+    const state = getEditorState();
+    const raw = state.text;
+    const selStart = state.selStart;
+    const selEnd = state.selEnd;
+
+    updateEditorEmptyClass(raw);
 
     const parsed = processDocument(raw, selStart, selEnd);
+    const needsDomSync =
+      parsed.text !== raw ||
+      hasUnconvertedGreenSyntax(editor) ||
+      hasStrayBlockTags(editor);
 
-    if (parsed.text !== raw) {
+    if (needsDomSync) {
       isUpdatingFromParser = true;
-      editor.value = parsed.text;
-      editor.setSelectionRange(parsed.selStart, parsed.selEnd);
+      setEditorState(parsed.text, parsed.selStart, parsed.selEnd, true);
       isUpdatingFromParser = false;
     }
 
-    recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, forceHistoryStep === true);
+    const forceStep = forceHistoryStep === true || hasUnconvertedGreenSyntax(editor);
+    recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, forceStep);
     updateUI(parsed);
     saveCurrentNoteDebounced();
+  }
+
+  function handleEnterShortcut() {
+    const { text, selStart: start, selEnd: end } = getEditorState();
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    let lineEnd = text.indexOf('\n', start);
+    if (lineEnd === -1) lineEnd = text.length;
+    const currentLine = text.substring(lineStart, lineEnd);
+
+    const slashMatch = currentLine.match(/^\/\/\s*(.+)$/);
+    if (slashMatch) {
+      const secName = capitalizeWords(slashMatch[1]);
+      const headerText = `-> ${secName} (R$: 0,00)`;
+      const replacement = headerText + '\n• ';
+      replaceTextRange(lineStart, lineEnd, replacement, lineStart + replacement.length);
+      handleEditorInput(true);
+      return true;
+    }
+
+    const trimmedLine = currentLine.trim();
+    if (trimmedLine === '•') {
+      replaceTextRange(lineStart, lineEnd, '\n', lineStart + 1);
+      handleEditorInput(true);
+      return true;
+    }
+
+    if (currentLine.startsWith('->') || currentLine.startsWith('•')) {
+      const insertBullet = '\n• ';
+      replaceTextRange(start, end, insertBullet, start + insertBullet.length);
+      handleEditorInput(true);
+      return true;
+    }
+
+    replaceTextRange(start, end, '\n', start + 1);
+    handleEditorInput(true);
+    return true;
+  }
+
+  function handleEditorBeforeInput(e) {
+    if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+      e.preventDefault();
+      handleEnterShortcut();
+    }
+  }
+
+  function handleEditorPaste(e) {
+    e.preventDefault();
+    const pasted = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+    const { selStart, selEnd } = getEditorState();
+    replaceTextRange(selStart, selEnd, pasted, selStart + pasted.length);
+    handleEditorInput(true);
   }
 
   function handleEditorKeyDown(e) {
@@ -513,9 +850,7 @@
       }
     }
 
-    const text = editor.value;
-    const start = editor.selectionStart;
-    const end = editor.selectionEnd;
+    const { text, selStart: start, selEnd: end } = getEditorState();
 
     // Encontra a linha atual
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
@@ -523,47 +858,24 @@
     if (lineEnd === -1) lineEnd = text.length;
     const currentLine = text.substring(lineStart, lineEnd);
 
-    // 1. Comando // seguido de nome ao pressionar ENTER ou ESPAÇO
-    if (e.key === 'Enter' || e.key === ' ') {
+    // 1. Comando // seguido de nome ao pressionar ESPAÇO
+    if (e.key === ' ') {
       const slashMatch = currentLine.match(/^\/\/\s*(.+)$/);
       if (slashMatch) {
         e.preventDefault();
         const secName = capitalizeWords(slashMatch[1]);
         const headerText = `-> ${secName} (R$: 0,00)`;
-
-        if (e.key === 'Enter') {
-          // Transforma e já adiciona nova linha com bullet •
-          const replacement = headerText + '\n• ';
-          replaceTextRange(lineStart, lineEnd, replacement, lineStart + replacement.length);
-        } else {
-          // Espaço: transforma a linha e posiciona o cursor no fim
-          replaceTextRange(lineStart, lineEnd, headerText, lineStart + headerText.length);
-        }
+        replaceTextRange(lineStart, lineEnd, headerText, lineStart + headerText.length);
         handleEditorInput(true);
         return;
       }
     }
 
-    // 2. Comportamento inteligente de ENTER
+    // 2. Comportamento inteligente de ENTER (desktop)
     if (e.key === 'Enter') {
-      const trimmedLine = currentLine.trim();
-
-      // Caso A: Linha com apenas o bullet vazio '•' -> apaga o marcador e pula linha limpa
-      if (trimmedLine === '•') {
-        e.preventDefault();
-        replaceTextRange(lineStart, lineEnd, '\n', lineStart + 1);
-        handleEditorInput(true);
-        return;
-      }
-
-      // Caso B: Linha que é um cabeçalho (-> ...) ou já tem bullet (• ...) -> insere • na próxima linha
-      if (currentLine.startsWith('->') || currentLine.startsWith('•')) {
-        e.preventDefault();
-        const insertBullet = '\n• ';
-        replaceTextRange(start, end, insertBullet, start + insertBullet.length);
-        handleEditorInput(true);
-        return;
-      }
+      e.preventDefault();
+      handleEnterShortcut();
+      return;
     }
 
     // 3. Comportamento inteligente de BACKSPACE em bullet vazio
@@ -578,11 +890,12 @@
   }
 
   function replaceTextRange(from, to, newText, newCursorPos) {
-    const text = editor.value;
+    const text = getEditorText();
     const before = text.substring(0, from);
     const after = text.substring(to);
-    editor.value = before + newText + after;
-    editor.setSelectionRange(newCursorPos, newCursorPos);
+    isUpdatingFromParser = true;
+    setEditorState(before + newText + after, newCursorPos, newCursorPos, true);
+    isUpdatingFromParser = false;
   }
 
   // --- Gerenciamento de Múltiplas Notas (Meses) ---
@@ -992,7 +1305,7 @@
       saveDebounceTimer = null;
       const active = getActiveNote();
       if (active && editor) {
-        active.content = editor.value;
+        active.content = getEditorText();
         active.updatedAt = Date.now();
         active.syncedToDisk = false;
         saveNotesToStorageLocalOnly();
@@ -1019,10 +1332,9 @@
     const active = getActiveNote();
     if (active) {
       currentNoteTitle.textContent = active.title;
-      if (editor.value !== active.content) {
-        const cursorPos = editor.selectionStart;
-        editor.value = active.content;
-        try { editor.setSelectionRange(cursorPos, cursorPos); } catch (e) {}
+      if (getEditorText() !== active.content) {
+        const { selStart, selEnd } = getEditorState();
+        setEditorState(active.content, selStart, selEnd, document.activeElement === editor);
         resetNoteHistory(active.id, active.content);
       }
       const parsed = processDocument(active.content, 0, 0);
@@ -1236,7 +1548,7 @@
       saveDebounceTimer = null;
       const active = getActiveNote();
       if (active) {
-        active.content = editor.value;
+        active.content = getEditorText();
         active.updatedAt = Date.now();
         active.syncedToDisk = false;
         saveNotesToStorage(active);
@@ -1259,11 +1571,10 @@
     if (!active) return;
 
     currentNoteTitle.textContent = active.title;
-    editor.value = active.content;
 
-    // Processa inicialmente
+    // Processa inicialmente e renderiza com suporte ao /v/ ... /v/ verde
     const parsed = processDocument(active.content, 0, 0);
-    editor.value = parsed.text;
+    setEditorState(parsed.text, 0, 0, false);
     getNoteHistory(active.id, parsed.text);
     updateHistoryButtons();
     updateUI(parsed);
@@ -1406,7 +1717,7 @@
   }
 
   function copyCleanText() {
-    const text = editor.value;
+    const text = stripGreenMarkers(getEditorText());
     navigator.clipboard
       .writeText(text)
       .then(() => {
@@ -1549,7 +1860,7 @@
       iconCards.classList.add('hidden');
       iconEditor.classList.remove('hidden');
       // Processa e atualiza cards
-      const parsed = processDocument(editor.value, 0, 0);
+      const parsed = processDocument(getEditorText(), 0, 0);
       updateCardsView(parsed);
     } else {
       currentView = 'editor';
@@ -1572,8 +1883,10 @@
 
   function setupEvents() {
     // Editor
+    safeOn(editor, 'beforeinput', handleEditorBeforeInput);
     safeOn(editor, 'input', handleEditorInput);
     safeOn(editor, 'keydown', handleEditorKeyDown);
+    safeOn(editor, 'paste', handleEditorPaste);
     safeOn(btnUndo, 'click', undoEditorAction);
     safeOn(btnRedo, 'click', redoEditorAction);
 
