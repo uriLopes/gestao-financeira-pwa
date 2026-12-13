@@ -689,17 +689,13 @@ html, body {
 .category-item-val .val-prefix,
 .category-item-val .val-dec,
 .hero-value .val-prefix,
-.hero-value .val-dec {
-  opacity: 0.65;
-  font-weight: 500;
-}
-
+.hero-value .val-dec,
 .metric-value .val-prefix,
 .metric-value .val-dec,
 .category-total .val-prefix,
 .category-total .val-dec {
-  opacity: 0.78;
-  font-weight: 600;
+  opacity: 1;
+  font-weight: inherit;
 }
 
 /* Drawer (Menu Lateral) */
