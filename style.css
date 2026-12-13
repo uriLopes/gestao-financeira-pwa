@@ -4,10 +4,10 @@
   color-scheme: dark;
   --bg-oled: #000000;
   --bg-surface: #242427;
-  --bg-surface-elevated: #303035;
+  --bg-surface-elevated: #323238;
   --bg-input: #141416;
   --card-gradient: #242427;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.10);
 
   --text-main: #FFFFFF;
   --text-muted: #8E8E93;
@@ -131,7 +131,7 @@ html, body {
   display: none;
 }
 
-.mobile-bottom-dock {
+.mobile-bottom-dock-wrap {
   display: none;
 }
 
@@ -218,6 +218,14 @@ html, body {
   color: #8E8E93;
 }
 
+.header-folder-label {
+  display: none;
+}
+
+.mobile-bottom-dock-wrap {
+  display: none;
+}
+
 @media (max-width: 520px) {
   .top-bar {
     padding: 0 10px;
@@ -227,21 +235,12 @@ html, body {
     margin-right: 6px;
   }
   .header-title-stack {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.header-folder-label {
-  display: none;
-}
-
-.mobile-bottom-dock {
-  display: none;
-}
-
-.note-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .note-title {
     font-size: 15px;
   }
   .top-actions {
@@ -382,7 +381,7 @@ html, body {
 
 .summary-hero-card {
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 22px;
   padding: 20px;
   box-shadow: none;
@@ -508,7 +507,7 @@ html, body {
 
 .category-card {
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 22px;
   padding: 16px 18px;
   box-shadow: none;
@@ -779,7 +778,7 @@ html, body {
 .account-square-card {
   width: 100%;
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 20px;
   padding: 10px 12px;
   box-shadow: none;
@@ -787,12 +786,12 @@ html, body {
 }
 
 .account-square-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .account-square-card.logged-in {
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   padding: 8px 10px;
 }
 
@@ -1076,8 +1075,8 @@ html, body {
 }
 
 .text-btn {
-  background-color: #303035;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #323238;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 9999px;
   color: #FFFFFF;
   font-family: var(--font-sans);
@@ -1085,7 +1084,7 @@ html, body {
   font-weight: 600;
   cursor: pointer;
   padding: 5px 11px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .text-btn:hover {
@@ -1113,7 +1112,7 @@ html, body {
   padding: 12px 14px;
   border-radius: 20px;
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   cursor: pointer;
   box-shadow: none;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1151,7 +1150,7 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* Pílula interna de saldo (#303035), com valor colorido apenas quando > 0 ou < 0 */
+/* Pílula interna de saldo (#323238), com valor colorido apenas quando > 0 ou < 0 */
 .note-item-sub {
   display: inline-flex;
   align-items: center;
@@ -1162,8 +1161,8 @@ html, body {
   color: #8E8E93;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  background-color: #303035;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #323238;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 9999px;
   padding: 3px 10px;
   box-shadow: none;
@@ -1268,7 +1267,7 @@ html, body {
   width: 100%;
   max-width: 380px;
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 22px;
   padding: 24px;
   display: flex;
@@ -1586,7 +1585,7 @@ html, body {
 /* --- Modal Perfil do Usuário (Formato Squircle) --- */
 .profile-modal-card {
   background: #242427;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 22px;
   padding: 24px;
   max-width: 372px;
@@ -1817,7 +1816,7 @@ html, body {
     background-color: #2D2D31;
   }
 
-  /* 1. Superfícies Matte Planas (#242427 igual ao botão + Nova nota) */
+  /* 1. Superfícies Matte Planas (#242427 sólido + pílulas internas #323238) */
   .account-square-card,
   .account-square-card.logged-in,
   .note-item,
@@ -1827,20 +1826,20 @@ html, body {
   .profile-modal-card {
     background: #242427;
     border-radius: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: none;
   }
 
   .note-item.active {
     background: #242427;
-    border-color: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.22);
     box-shadow: none;
   }
 
   .note-item-sub,
   .text-btn {
-    background-color: #303035;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #323238;
+    border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: none;
   }
 
@@ -1851,7 +1850,7 @@ html, body {
 
   .hero-ratio-track,
   .category-progress-bar {
-    background-color: #303035;
+    background-color: #323238;
   }
 
   /* 4. Tipografia industrial & cores pontuais */
@@ -1896,13 +1895,24 @@ html, body {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* 3. Dock Flutuante Inferior (fundo sólido #242427 sem blur, halo ou sombra) */
-  .mobile-bottom-dock {
+  /* 3. Dock Flutuante Inferior (wrapper transparente + pílula sólida #242427 sem blur/halo/sombra) */
+  .mobile-bottom-dock-wrap {
     position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 35;
+    display: flex;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .mobile-bottom-dock {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1912,28 +1922,31 @@ html, body {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: none;
+    pointer-events: auto;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   .dock-circle-btn {
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background-color: #303035;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #323238;
+    border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: none;
     color: #E4E4E7;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease;
   }
 
   .dock-circle-btn:active {
-    transform: scale(0.95);
-    background-color: #3A3A40;
+    background-color: #3D3D44;
   }
 
   .dock-circle-btn:disabled {
@@ -1946,8 +1959,8 @@ html, body {
     height: 42px;
     padding: 0 18px;
     border-radius: 9999px;
-    background-color: #303035;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #323238;
+    border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: none;
     color: #E4E4E7;
     font-family: var(--font-sans);
@@ -1958,12 +1971,11 @@ html, body {
     justify-content: center;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease;
   }
 
   .dock-pill-btn:active {
-    transform: scale(0.96);
-    background-color: #3A3A40;
+    background-color: #3D3D44;
   }
 
   .dock-pill-content {
