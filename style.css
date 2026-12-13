@@ -1,7 +1,8 @@
 /* style.css - Finanças Notes (Samsung Notes OLED Theme) */
 
 :root {
-  color-scheme: dark;
+  color-scheme: dark only !important;
+  forced-color-adjust: none !important;
   --bg-oled: #000000;
   --bg-surface: #1C1C22;
   --bg-surface-elevated: #282834;
@@ -37,12 +38,28 @@ button, input, select {
   font-family: var(--font-sans);
 }
 
+button,
+[role="button"] {
+  forced-color-adjust: none !important;
+  outline: none;
+}
+
+button:focus,
+button:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 html, body {
   width: 100%;
   height: 100%;
   background-color: var(--bg-oled);
   color: var(--text-main);
   font-family: var(--font-sans);
+  color-scheme: dark only !important;
+  forced-color-adjust: none !important;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -73,21 +90,55 @@ html, body {
 
 .icon-btn {
   background: transparent;
+  background-image: none;
   border: none;
+  box-shadow: none;
+  outline: none;
+  filter: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: var(--text-main);
   width: 40px;
   height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 50%;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transform: none;
+  transition: background-color 0.15s ease;
 }
 
 .icon-btn:active {
-  background: var(--bg-surface-elevated);
-  transform: scale(0.95);
+  background-color: var(--bg-surface-elevated);
+  transform: none;
+}
+
+#btnMenu,
+#btnMore {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #1C1C22;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #E4E4E7;
+  transform: none;
+}
+
+#btnMenu:hover,
+#btnMore:hover,
+#btnMenu:active,
+#btnMore:active {
+  background-color: #282834;
+  box-shadow: none !important;
+  outline: none !important;
+  transform: none;
 }
 
 .icon-btn:disabled,
@@ -1075,13 +1126,17 @@ html, body {
   top: 52px;
   right: 14px;
   background-color: var(--bg-surface);
+  background-image: none !important;
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   padding: 6px;
   display: flex;
   flex-direction: column;
   min-width: 184px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
+  filter: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   z-index: 30;
 }
 
@@ -1550,22 +1605,32 @@ html, body {
     display: none;
   }
 
-  /* Botões circulares 40x40 do header (#282834) */
+  /* Botões circulares 40x40 do header (matte #1C1C22 idêntico ao dock/cards, sem halo ou sombra) */
   #btnMenu,
   #btnMore {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: #282834;
+    background-color: #1C1C22;
     background-image: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none !important;
+    outline: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: #E4E4E7;
     flex-shrink: 0;
+    transform: none;
+    transition: background-color 0.15s ease;
   }
 
   #btnMenu:active,
   #btnMore:active {
-    background-color: #343444;
+    background-color: #282834;
+    box-shadow: none !important;
+    outline: none !important;
+    transform: none;
   }
 
   .note-item.active {
