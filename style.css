@@ -1288,3 +1288,42 @@ html, body {
 .hidden {
   display: none !important;
 }
+
+/* --- Tela de Loading Pixel Art --- */
+.pixel-loading-label {
+  width: 176px;
+  height: auto;
+  display: block;
+}
+
+.pixel-loading-bar {
+  width: 248px;
+  height: auto;
+  display: block;
+}
+
+.pixel-dot {
+  opacity: 0.15;
+  animation: pixelDotBlink 0.9s steps(1, end) infinite;
+}
+
+.pixel-dot.dot-1 { animation-delay: 0s; }
+.pixel-dot.dot-2 { animation-delay: 0.25s; }
+.pixel-dot.dot-3 { animation-delay: 0.5s; }
+
+@keyframes pixelDotBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+.pixel-seg {
+  fill: #10b981;
+  opacity: 0.14;
+  animation: pixelSegFill 0.04s steps(1, end) forwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+@keyframes pixelSegFill {
+  from { opacity: 0.14; fill: #10b981; }
+  to { opacity: 1; fill: #10b981; }
+}

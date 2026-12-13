@@ -1613,7 +1613,17 @@
 
   // --- Inicialização do App ---
 
+  function hideLoadingScreen() {
+    const loadingEl = document.getElementById('capriLoadingScreen');
+    if (!loadingEl || loadingEl.classList.contains('fade-out')) return;
+    loadingEl.classList.add('fade-out');
+    setTimeout(() => {
+      loadingEl.style.display = 'none';
+    }, 320);
+  }
+
   function init() {
+    const bootStart = Date.now();
     loadNotesFromStorage();
     setupEvents();
     registerServiceWorker();
@@ -1621,8 +1631,18 @@
     // Ativa a nota atual
     switchNote(currentNoteId);
 
+    // Garante que a tela de loading não fique travada mesmo se IndexedDB demorar
+    const maxSplashTimer = setTimeout(hideLoadingScreen, 1600);
+
     // Inicializa cofre local em pasta (.md) e perfil offline
-    initLocalVault();
+    Promise.resolve(initLocalVault()).finally(() => {
+      const elapsed = Date.now() - bootStart;
+      const remaining = Math.max(0, 920 - elapsed);
+      setTimeout(() => {
+        clearTimeout(maxSplashTimer);
+        hideLoadingScreen();
+      }, remaining);
+    });
   }
 
   // Start

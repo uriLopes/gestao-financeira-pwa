@@ -20,9 +20,78 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=12.0">
+  <link rel="stylesheet" href="style.css?v=13.0">
+  <style>
+    /* Critical inline splash so the pixel loading screen paints immediately on #000000 */
+    #capriLoadingScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      opacity: 1;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    #capriLoadingScreen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body>
+  <!-- Tela de Loading Retrô em Pixel Art -->
+  <div id="capriLoadingScreen" aria-label="Carregando Capri">
+    <svg class="pixel-loading-label" viewBox="0 0 37 8" shape-rendering="crispEdges" role="img" aria-label="Loading">
+      <!-- L -->
+      <path fill="#10b981" d="M0 0h1v6h3v1h-4z"/>
+      <!-- o -->
+      <path fill="#10b981" d="M6 2h2v1h-2z M5 3h1v3h-1z M8 3h1v3h-1z M6 6h2v1h-2z"/>
+      <!-- a -->
+      <path fill="#10b981" d="M11 2h2v1h-2z M13 3h1v4h-1z M11 4h2v1h-2z M10 5h1v1h-1z M11 6h2v1h-2z"/>
+      <!-- d -->
+      <path fill="#10b981" d="M18 0h1v7h-1z M16 2h2v1h-2z M15 3h1v3h-1z M16 6h2v1h-2z"/>
+      <!-- i -->
+      <path fill="#10b981" d="M20 0h1v1h-1z M20 2h1v5h-1z"/>
+      <!-- n -->
+      <path fill="#10b981" d="M22 2h3v1h-3z M22 3h1v4h-1z M25 3h1v4h-1z"/>
+      <!-- g -->
+      <path fill="#10b981" d="M28 2h3v1h-3z M27 3h1v2h-1z M30 3h1v4h-1z M28 5h2v1h-2z M28 7h2v1h-2z"/>
+      <!-- Animated dots -->
+      <rect class="pixel-dot dot-1" x="32" y="6" width="1" height="1" fill="#34d399"/>
+      <rect class="pixel-dot dot-2" x="34" y="6" width="1" height="1" fill="#34d399"/>
+      <rect class="pixel-dot dot-3" x="36" y="6" width="1" height="1" fill="#34d399"/>
+    </svg>
+
+    <svg class="pixel-loading-bar" viewBox="0 0 64 10" shape-rendering="crispEdges" aria-hidden="true">
+      <!-- Center dim track outline -->
+      <rect x="6" y="1" width="52" height="1" fill="rgba(16, 185, 129, 0.35)"/>
+      <rect x="6" y="8" width="52" height="1" fill="rgba(16, 185, 129, 0.35)"/>
+      <!-- Bright green pixel left & right brackets -->
+      <path fill="#10b981" d="M1 1h5v1h-5z M0 2h1v6h-1z M1 8h5v1h-5z"/>
+      <path fill="#10b981" d="M58 1h5v1h-5z M63 2h1v6h-1z M58 8h5v1h-5z"/>
+      <!-- 14 segmented pixel progress blocks -->
+      <rect class="pixel-seg" style="--i:0" x="4" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:1" x="8" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:2" x="12" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:3" x="16" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:4" x="20" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:5" x="24" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:6" x="28" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:7" x="32" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:8" x="36" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:9" x="40" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:10" x="44" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:11" x="48" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:12" x="52" y="3" width="3" height="4"/>
+      <rect class="pixel-seg" style="--i:13" x="56" y="3" width="3" height="4"/>
+    </svg>
+  </div>
+
   <div id="app" class="app-container">
     
     <!-- Top Bar -->
@@ -338,6 +407,6 @@
 
   </div>
 
-  <script src="app.js?v=12.0"></script>
+  <script src="app.js?v=13.0"></script>
 </body>
 </html>
