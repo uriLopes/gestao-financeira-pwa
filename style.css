@@ -372,7 +372,7 @@ html, body {
 }
 
 .summary-hero-card {
-  background-color: #262629;
+  background-color: #323236;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
@@ -459,7 +459,7 @@ html, body {
 .hero-ratio-track {
   width: 100%;
   height: 7px;
-  background-color: #323236;
+  background-color: #3F3F46;
   border-radius: 9999px;
   overflow: hidden;
 }
@@ -499,7 +499,7 @@ html, body {
 }
 
 .category-card {
-  background-color: #262629;
+  background-color: #323236;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
@@ -581,7 +581,7 @@ html, body {
 .category-progress-bar {
   width: 100%;
   height: 5px;
-  background-color: #323236;
+  background-color: #3F3F46;
   border-radius: 9999px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -771,7 +771,7 @@ html, body {
 
 .account-square-card {
   width: 100%;
-  background-color: #262629;
+  background-color: #323236;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
@@ -785,7 +785,7 @@ html, body {
 }
 
 .account-square-card.logged-in {
-  background-color: #262629;
+  background-color: #323236;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 8px 10px;
@@ -961,7 +961,7 @@ html, body {
   justify-content: space-between;
   padding: 12px 14px;
   border-radius: 20px;
-  background-color: #262629;
+  background-color: #323236;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
@@ -978,7 +978,7 @@ html, body {
 }
 
 .note-item.active {
-  background-color: #262629;
+  background-color: #323236;
   background-image: none !important;
   border-color: rgba(255, 255, 255, 0.20);
   box-shadow: none;
@@ -1002,7 +1002,7 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* Pílula interna de saldo (#323236), com valor colorido apenas quando > 0 ou < 0 */
+/* Pílula interna de saldo (#3F3F46), um tom mais claro para contraste dentro do card */
 .note-item-sub {
   display: inline-flex;
   align-items: center;
@@ -1013,9 +1013,9 @@ html, body {
   color: #8E8E93;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  background-color: #323236;
+  background-color: #3F3F46;
   background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 9999px;
   padding: 3px 10px;
   box-shadow: none;
