@@ -63,6 +63,7 @@
   const btnRedoMobile = document.getElementById('btnRedoMobile');
   const btnToggleViewMobile = document.getElementById('btnToggleViewMobile');
   const mobileDockBalancoMode = document.getElementById('mobileDockBalancoMode');
+  const mobileDockSaldoValue = document.getElementById('mobileDockSaldoValue');
   const mobileDockEditMode = document.getElementById('mobileDockEditMode');
   const headerFolderLabel = document.getElementById('headerFolderLabel');
   const btnMore = document.getElementById('btnMore');
@@ -578,14 +579,18 @@
   // --- Atualização da Interface e Sumário ---
 
   function updateUI(parsedData) {
-    // Atualiza o botão de Saldo no cabeçalho (Editor <-> Balanço)
-    if (editorSummaryPillValue && parsedData && parsedData.summary) {
+    // Atualiza os botões de Saldo (PC no cabeçalho e Mobile no dock inferior)
+    if (parsedData && parsedData.summary) {
       const sum = parsedData.summary;
       const displayVal = sum.hasRecebido ? sum.saldoLiquido : sum.totalGeral;
-      editorSummaryPillValue.textContent = `R$ ${formatBRL(displayVal)}`;
-      editorSummaryPillValue.classList.toggle('positive', displayVal > 0);
-      editorSummaryPillValue.classList.toggle('negative', displayVal < 0);
-      editorSummaryPillValue.classList.toggle('neutral', displayVal === 0);
+      const formattedVal = `R$ ${formatBRL(displayVal)}`;
+      [editorSummaryPillValue, mobileDockSaldoValue].forEach((el) => {
+        if (!el) return;
+        el.textContent = formattedVal;
+        el.classList.toggle('positive', displayVal > 0);
+        el.classList.toggle('negative', displayVal < 0);
+        el.classList.toggle('neutral', displayVal === 0);
+      });
     }
 
     // Atualiza Dashboard em Cards

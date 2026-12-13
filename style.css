@@ -189,27 +189,32 @@ html, body {
   gap: 5px;
 }
 
-.toggle-saldo-content .pill-prefix {
+.toggle-saldo-content .pill-prefix,
+.dock-pill-content .pill-prefix {
   font-family: var(--font-sans);
   font-weight: 600;
   color: #FFFFFF;
 }
 
-.toggle-saldo-content .pill-val {
+.toggle-saldo-content .pill-val,
+.dock-pill-content .pill-val {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
-.toggle-saldo-content .pill-val.positive {
+.toggle-saldo-content .pill-val.positive,
+.dock-pill-content .pill-val.positive {
   color: #34D399;
 }
 
-.toggle-saldo-content .pill-val.negative {
+.toggle-saldo-content .pill-val.negative,
+.dock-pill-content .pill-val.negative {
   color: #F87171;
 }
 
-.toggle-saldo-content .pill-val.neutral {
+.toggle-saldo-content .pill-val.neutral,
+.dock-pill-content .pill-val.neutral {
   color: #8E8E93;
 }
 

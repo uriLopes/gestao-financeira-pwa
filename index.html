@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=25.0">
+  <link rel="stylesheet" href="style.css?v=26.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately on #000000 */
     #capriLoadingScreen {
@@ -455,13 +455,7 @@
       </button>
       <button id="btnToggleViewMobile" class="dock-pill-btn" title="Alternar entre Editor e Balanço" aria-label="Alternar Visão">
         <span id="mobileDockBalancoMode" class="dock-pill-content">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="9"></rect>
-            <rect x="14" y="3" width="7" height="5"></rect>
-            <rect x="14" y="12" width="7" height="9"></rect>
-            <rect x="3" y="16" width="7" height="5"></rect>
-          </svg>
-          <span>Balanço</span>
+          <span class="pill-prefix">Saldo:</span> <span id="mobileDockSaldoValue" class="pill-val neutral">R$ 0,00</span>
         </span>
         <span id="mobileDockEditMode" class="dock-pill-content hidden">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -478,6 +472,6 @@
 
   </div>
 
-  <script src="app.js?v=25.0"></script>
+  <script src="app.js?v=26.0"></script>
 </body>
 </html>
