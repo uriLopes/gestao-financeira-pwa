@@ -52,7 +52,7 @@
 
 /* Handshake para Samsung Internet / Chrome detectar suporte nativo ao tema escuro sem Force Dark */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):not([data-theme="duo"]) {
     color-scheme: only dark !important;
   }
 }
@@ -163,7 +163,9 @@ html[data-theme="dim"] body {
 }
 
 html[data-theme="light"],
-html[data-theme="light"] body {
+html[data-theme="light"] body,
+html[data-theme="duo"],
+html[data-theme="duo"] body {
   color-scheme: only light !important;
   forced-color-adjust: none !important;
 }
@@ -211,6 +213,315 @@ html[data-theme="light"] body {
   background-color: var(--bg-oled);
   background-image: linear-gradient(180deg, #F8F9FA 0%, #F7F8FA 100%);
   color: var(--text-main);
+}
+
+/* ==========================================================================
+   MODO INTERMEDIARIO P&B: CONTRASTE / DUO (PRETO OLED + PAPEL CLARO)
+   ========================================================================== */
+html[data-theme="duo"] {
+  --bg-oled: #F4F4F6;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #ECECEF;
+  --bg-surface-hover: #E2E2E7;
+  --bg-input: #FFFFFF;
+  --card-gradient: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
+  --border-subtle: #E4E4E7;
+  --border-pill: #D4D4D8;
+  --border-active: #18181B;
+  --border-row: #E4E4E7;
+  --overlay-scrim: rgba(9, 9, 11, 0.55);
+  --gear-accent: #10B981;
+
+  --png-bg-canvas: linear-gradient(180deg, #F4F4F6 0%, #F2F2F5 100%);
+  --png-bg-surface: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
+  --png-bg-elevated: linear-gradient(180deg, #ECECEF 0%, #EAEAEF 100%);
+  --png-bg-elevated-hover: linear-gradient(180deg, #E2E2E7 0%, #DFDFE5 100%);
+  --png-bg-input: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
+
+  --text-main: #09090B;
+  --text-strong: #09090B;
+  --text-ui: #18181B;
+  --text-muted: #52525B;
+  --text-dim: #52525B;
+  --text-label: #71717A;
+  --text-neutral-pill: #71717A;
+  --text-disabled: #A1A1AA;
+
+  --accent-blue: #18181B;
+  --accent-amber: #B45309;
+  --accent-emerald: #15803D;
+  --accent-rose: #DC2626;
+  --accent-rose-bg: #FEF2F2;
+  --ring-focus: 0 0 0 3px rgba(24, 24, 27, 0.18);
+  --scrollbar-thumb: rgba(9, 9, 11, 0.12);
+  --scrollbar-thumb-hover: rgba(9, 9, 11, 0.25);
+}
+
+html[data-theme="duo"] body {
+  background-color: #F4F4F6;
+  background-image: linear-gradient(180deg, #F4F4F6 0%, #F2F2F5 100%);
+  color: #09090B;
+}
+
+/* Blocos em Preto OLED (Cabecalho, Drawer, Card Principal, Dock) */
+html[data-theme="duo"] .top-bar,
+html[data-theme="duo"] .drawer {
+  background-color: #09090B;
+  background-image: linear-gradient(180deg, #09090B 0%, #0B0B0E 100%) !important;
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .top-bar,
+html[data-theme="duo"] .drawer-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="duo"] .drawer {
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="duo"] .header-folder-label {
+  color: #A1A1AA;
+}
+
+html[data-theme="duo"] .note-title,
+html[data-theme="duo"] .note-title-input {
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .note-title-input:hover {
+  border-bottom-color: rgba(255, 255, 255, 0.22);
+}
+
+html[data-theme="duo"] .note-title-input:focus {
+  border-bottom-color: #34D399;
+}
+
+html[data-theme="duo"] .top-bar .icon-btn,
+html[data-theme="duo"] .top-bar .history-btn,
+html[data-theme="duo"] .drawer .icon-btn,
+html[data-theme="duo"] .drawer .drawer-gear-btn {
+  background-color: #18181D;
+  background-image: linear-gradient(180deg, #18181D 0%, #16161B 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #F4F4F5;
+}
+
+html[data-theme="duo"] .top-bar .history-btn:disabled {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .view-toggle-pill {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F4F4F5 100%) !important;
+  border: 1px solid #FFFFFF;
+  color: #09090B;
+}
+
+html[data-theme="duo"] .view-toggle-pill .pill-prefix {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .drawer .section-title,
+html[data-theme="duo"] .drawer .drawer-version-tag {
+  color: #8E8E93;
+}
+
+html[data-theme="duo"] .drawer .account-square-card,
+html[data-theme="duo"] .drawer .note-item {
+  background-color: #15151A;
+  background-image: linear-gradient(180deg, #15151A 0%, #131318 100%) !important;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="duo"] .drawer .drawer-user-name,
+html[data-theme="duo"] .drawer .note-item-title {
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .drawer .drawer-user-chevron,
+html[data-theme="duo"] .drawer .note-item-del {
+  color: #A1A1AA;
+}
+
+html[data-theme="duo"] .drawer .note-item-sub {
+  background-color: #22222A;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #D4D4D8;
+}
+
+html[data-theme="duo"] .drawer .note-item-sub .note-sub-prefix {
+  color: #A1A1AA;
+}
+
+html[data-theme="duo"] .drawer .note-item-sub.positive .note-sub-val {
+  color: #34D399;
+}
+
+html[data-theme="duo"] .drawer .note-item-sub.negative .note-sub-val {
+  color: #F87171;
+}
+
+html[data-theme="duo"] .drawer .note-item.active {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F8F8FA 100%) !important;
+  border-color: #FFFFFF;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-title {
+  color: #09090B;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-del {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-sub {
+  background-color: #F4F4F5;
+  border-color: #E4E4E7;
+  color: #18181B;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-sub .note-sub-prefix {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-sub.positive .note-sub-val {
+  color: #15803D;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-sub.negative .note-sub-val {
+  color: #DC2626;
+}
+
+html[data-theme="duo"] .drawer .note-item.active .note-item-sub.neutral .note-sub-val {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .drawer .text-btn {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F4F4F5 100%) !important;
+  border-color: #FFFFFF;
+  color: #09090B;
+}
+
+/* Card Hero + Grafico em Preto OLED contrastando com Cards Brancos */
+html[data-theme="duo"] .summary-hero-card {
+  background-color: #09090B;
+  background-image: linear-gradient(180deg, #0D0D11 0%, #09090B 100%) !important;
+  border-color: #18181B;
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .summary-hero-card .hero-label,
+html[data-theme="duo"] .summary-hero-card .metric-label,
+html[data-theme="duo"] .summary-hero-card .ratio-spent {
+  color: #A1A1AA;
+}
+
+html[data-theme="duo"] .summary-hero-card .hero-value {
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .summary-hero-card .metric-value.income,
+html[data-theme="duo"] .summary-hero-card .ratio-free {
+  color: #34D399;
+}
+
+html[data-theme="duo"] .summary-hero-card .metric-value.expense,
+html[data-theme="duo"] .summary-hero-card .ratio-free.exceeded {
+  color: #F87171;
+}
+
+html[data-theme="duo"] .summary-hero-card .hero-ratio-track {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="duo"] .summary-hero-card .chart-trend-pill,
+html[data-theme="duo"] .summary-hero-card #btnChartOpenNote {
+  background-color: #1C1C22;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #F4F4F5;
+}
+
+html[data-theme="duo"] .summary-hero-card .chart-trend-pill.positive {
+  color: #34D399;
+}
+
+html[data-theme="duo"] .summary-hero-card .chart-trend-pill.negative {
+  color: #F87171;
+}
+
+html[data-theme="duo"] .summary-hero-card .chart-zero-line,
+html[data-theme="duo"] .summary-hero-card .chart-cursor-line {
+  stroke: rgba(255, 255, 255, 0.20);
+}
+
+html[data-theme="duo"] .summary-hero-card .chart-zero-label,
+html[data-theme="duo"] .summary-hero-card .chart-axis-label {
+  fill: #A1A1AA;
+}
+
+html[data-theme="duo"] .summary-hero-card .chart-axis-label.is-selected {
+  fill: #FFFFFF;
+}
+
+html[data-theme="duo"] .dashboard-tab-btn.is-active,
+html[data-theme="duo"] .theme-seg-btn.is-active,
+html[data-theme="duo"] .settings-tab-btn.is-active {
+  background-color: #09090B;
+  background-image: linear-gradient(180deg, #141418 0%, #09090B 100%) !important;
+  border-color: #09090B;
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .mobile-bottom-dock,
+html[data-theme="duo"] .remove-green-pill {
+  background-color: #09090B;
+  background-image: linear-gradient(180deg, #141418 0%, #09090B 100%) !important;
+  border-color: #27272A;
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .dock-circle-btn {
+  background-color: #1B1B21;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #F4F4F5;
+}
+
+html[data-theme="duo"] .dock-circle-btn:disabled {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .dock-pill-btn {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F4F4F5 100%) !important;
+  border-color: #FFFFFF;
+  color: #09090B;
+}
+
+html[data-theme="duo"] .dock-pill-btn .pill-prefix {
+  color: #52525B;
+}
+
+html[data-theme="duo"] .note-item.is-drag-floating {
+  background-color: #18181D;
+  background-image: linear-gradient(180deg, #1E1E24 0%, #18181D 100%) !important;
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .note-item.is-drag-floating .note-item-title {
+  color: #FFFFFF;
+}
+
+html[data-theme="duo"] .note-item.is-drag-floating .note-item-sub {
+  background-color: #26262E;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #D4D4D8;
 }
 
 * {
@@ -2365,11 +2676,11 @@ html[data-theme="light"] .modal-btn.primary {
 }
 
 /* ==========================================================================
-   SELETOR SEGMENTADO DE TEMA (OLED | GRAFITE | ESCURO | CLARO)
+   SELETOR SEGMENTADO DE TEMA (OLED | GRAFITE | ESCURO | CONTRASTE | CLARO)
    ========================================================================== */
 .theme-segmented-control {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
   padding: 5px;
   border-radius: 16px;
@@ -2377,6 +2688,14 @@ html[data-theme="light"] .modal-btn.primary {
   background-image: var(--png-bg-elevated) !important;
   background-repeat: repeat;
   border: 1px solid var(--border-pill);
+}
+
+.theme-seg-btn:nth-child(-n+3) {
+  grid-column: span 2;
+}
+
+.theme-seg-btn:nth-child(n+4) {
+  grid-column: span 3;
 }
 
 .theme-seg-btn {
@@ -2440,6 +2759,10 @@ html[data-theme="light"] .modal-btn.primary {
   background: linear-gradient(135deg, #2B2D31 50%, #383A40 50%);
 }
 
+.theme-swatch-dot.is-duo {
+  background: linear-gradient(135deg, #09090B 50%, #FFFFFF 50%);
+}
+
 .theme-swatch-dot.is-light {
   background-color: #F8F9FA;
 }
@@ -2464,33 +2787,39 @@ html[data-theme="light"] .modal-input:focus {
   box-shadow: var(--ring-focus);
 }
 
-html[data-theme="light"] .modal-btn.success {
+html[data-theme="light"] .modal-btn.success,
+html[data-theme="duo"] .modal-btn.success {
   background-color: #F0FDF4;
   color: #166534;
   border: 1px solid #BBF7D0;
 }
 
-html[data-theme="light"] .modal-btn.success:hover {
+html[data-theme="light"] .modal-btn.success:hover,
+html[data-theme="duo"] .modal-btn.success:hover {
   background-color: #DCFCE7;
 }
 
-html[data-theme="light"] .modal-btn.danger {
+html[data-theme="light"] .modal-btn.danger,
+html[data-theme="duo"] .modal-btn.danger {
   background-color: #FEF2F2;
   color: #991B1B;
   border: 1px solid #FECACA;
 }
 
-html[data-theme="light"] .modal-btn.danger:hover {
+html[data-theme="light"] .modal-btn.danger:hover,
+html[data-theme="duo"] .modal-btn.danger:hover {
   background-color: #FEE2E2;
 }
 
-html[data-theme="light"] .folder-pill-badge.connected {
+html[data-theme="light"] .folder-pill-badge.connected,
+html[data-theme="duo"] .folder-pill-badge.connected {
   background: #F0FDF4;
   color: #166534;
   border-color: #BBF7D0;
 }
 
-html[data-theme="light"] .folder-pill-badge.pending {
+html[data-theme="light"] .folder-pill-badge.pending,
+html[data-theme="duo"] .folder-pill-badge.pending {
   background: #FFFBEB;
   color: #92400E;
   border-color: #FDE68A;

@@ -3439,6 +3439,12 @@
       supported: 'dark',
       toast: 'Modo Escuro ativado'
     },
+    duo: {
+      themeColor: '#09090B',
+      colorScheme: 'only light',
+      supported: 'light',
+      toast: 'Modo Contraste ativado'
+    },
     light: {
       themeColor: '#F8F9FA',
       colorScheme: 'only light',
@@ -3486,7 +3492,7 @@
     });
 
     if (samsungDarkHint) {
-      samsungDarkHint.classList.toggle('hidden', !(activeTheme === 'light' && isSamsungForcedDark()));
+      samsungDarkHint.classList.toggle('hidden', !((activeTheme === 'light' || activeTheme === 'duo') && isSamsungForcedDark()));
     }
 
     if (save) {
