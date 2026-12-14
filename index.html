@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=45.0">
+  <link rel="stylesheet" href="style.css?v=46.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -262,7 +262,8 @@
         <div id="drawerAccountSection" class="drawer-account-section">
           <!-- Arte Globo / Terra Pixel Art sempre visível -->
           <div class="kimi-art-wrap">
-            <img src="assets/globe-art.png" alt="Capri World" class="kimi-globe-img">
+            <img src="assets/globe-art.png" alt="Capri World" class="kimi-globe-img globe-dark-only">
+            <img src="assets/globe-art-light.png" alt="Capri World" class="kimi-globe-img globe-light-only">
           </div>
 
           <!-- Perfil Local (100% Offline, sem servidor) -->
@@ -301,7 +302,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v59</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v60</div>
         </div>
       </div>
     </aside>
@@ -486,8 +487,7 @@
             </svg>
           </div>
           <div class="profile-modal-intro">
-            <h3 id="settingsModalTitle" class="modal-title" style="margin-bottom: 2px;">Configurações</h3>
-            <span class="profile-email-tag">Aparência do aplicativo</span>
+            <h3 id="settingsModalTitle" class="modal-title" style="margin-bottom: 0;">Configurações</h3>
           </div>
         </div>
 
@@ -496,11 +496,11 @@
           <div id="themeSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Tema do aplicativo">
             <button type="button" class="theme-seg-btn is-active" data-theme-choice="dark" role="radio" aria-checked="true">
               <span class="theme-swatch-dot is-oled" aria-hidden="true"></span>
-              <span>OLED</span>
+              <span>Escuro OLED</span>
             </button>
             <button type="button" class="theme-seg-btn" data-theme-choice="dim" role="radio" aria-checked="false">
               <span class="theme-swatch-dot is-dim" aria-hidden="true"></span>
-              <span>Cinza</span>
+              <span>Escuro</span>
             </button>
             <button type="button" class="theme-seg-btn" data-theme-choice="light" role="radio" aria-checked="false">
               <span class="theme-swatch-dot is-light" aria-hidden="true"></span>
@@ -553,6 +553,6 @@
 
   </div>
 
-  <script src="app.js?v=45.0"></script>
+  <script src="app.js?v=46.0"></script>
 </body>
 </html>

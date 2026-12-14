@@ -2227,7 +2227,7 @@
       themeColor: '#2B2D31',
       colorScheme: 'only dark',
       supported: 'dark',
-      toast: 'Modo Cinza ativado'
+      toast: 'Modo Escuro ativado'
     },
     light: {
       themeColor: '#F8F9FA',

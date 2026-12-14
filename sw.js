@@ -1,5 +1,5 @@
 // sw.js - Service Worker do Capri para funcionamento 100% off-line (sem dependência de servidor)
-const CACHE_NAME = 'capri-v59';
+const CACHE_NAME = 'capri-v60';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   './app.js',
   './manifest.json',
   './assets/globe-art.png',
+  './assets/globe-art-light.png',
   './assets/capri-brand.png',
   './assets/folder-emerald.png',
   './assets/avatars/avatar-1.jpg',

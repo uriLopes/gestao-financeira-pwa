@@ -975,8 +975,23 @@ html, body {
   filter: none;
 }
 
-html[data-theme="light"] .kimi-globe-img {
-  filter: invert(0.92) contrast(1.08);
+.globe-light-only {
+  display: none;
+}
+
+html[data-theme="dim"] .globe-dark-only {
+  mix-blend-mode: screen;
+}
+
+html[data-theme="light"] .globe-dark-only {
+  display: none;
+}
+
+html[data-theme="light"] .globe-light-only {
+  display: block;
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: none;
 }
 
 .account-square-card {
@@ -1742,8 +1757,10 @@ html[data-theme="light"] .modal-btn.primary {
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
