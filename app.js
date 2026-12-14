@@ -2233,7 +2233,7 @@
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
     const supportedMeta = document.querySelector('meta[name="supported-color-schemes"]');
-    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#F7F8FA' : '#000000');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#F8F9FA' : '#000000');
     if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', isLight ? 'light only' : 'dark only');
     if (supportedMeta) supportedMeta.setAttribute('content', isLight ? 'light' : 'dark');
 
