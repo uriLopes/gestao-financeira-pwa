@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark only">
+  <meta name="color-scheme" content="only dark">
   <meta name="supported-color-schemes" content="dark">
   <script>
     (function () {
@@ -15,7 +15,7 @@
           var cs = document.querySelector('meta[name="color-scheme"]');
           var scs = document.querySelector('meta[name="supported-color-schemes"]');
           if (tc) tc.setAttribute('content', '#F8F9FA');
-          if (cs) cs.setAttribute('content', 'light only');
+          if (cs) cs.setAttribute('content', 'only light');
           if (scs) scs.setAttribute('content', 'light');
         }
       } catch (e) {}
@@ -36,7 +36,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=42.0">
+  <link rel="stylesheet" href="style.css?v=43.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -235,23 +235,8 @@
         <div class="drawer-header-actions">
           <button id="btnOpenSettings" class="icon-btn drawer-gear-btn" aria-label="Configurações" title="Configurações">
             <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
-              <defs>
-                <mask id="capriGearMaskHdr">
-                  <rect width="24" height="24" fill="#000"/>
-                  <circle cx="12" cy="12" r="6.6" fill="#fff"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(0 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(45 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(135 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(180 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(225 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(270 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(315 12 12)"/>
-                  <circle cx="12" cy="12" r="3.4" fill="#000"/>
-                  <rect x="12.2" y="8.8" width="10" height="6.4" rx="1" fill="#000"/>
-                </mask>
-              </defs>
-              <rect width="24" height="24" fill="currentColor" mask="url(#capriGearMaskHdr)"/>
-              <rect x="12.8" y="10.1" width="9.2" height="3.8" rx="1.4" fill="var(--gear-accent, #10B981)"/>
+              <path d="M 17.62 15.65 L 20.03 17.62 L 17.62 20.03 L 15.65 17.62 L 13.39 18.55 L 13.7 21.65 L 10.3 21.65 L 10.61 18.55 L 8.35 17.62 L 6.38 20.03 L 3.97 17.62 L 6.38 15.65 L 5.45 13.39 L 2.35 13.7 L 2.35 10.3 L 5.45 10.61 L 6.38 8.35 L 3.97 6.38 L 6.38 3.97 L 8.35 6.38 L 10.61 5.45 L 10.3 2.35 L 13.7 2.35 L 13.39 5.45 L 15.65 6.38 L 17.62 3.97 L 20.03 6.38 L 17.62 8.35 L 18.12 9.27 L 14.79 10.05 A 3.4 3.4 0 1 0 14.79 13.95 L 18.12 14.73 Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/>
+              <rect x="12.8" y="10.2" width="9.2" height="3.6" rx="1.4" fill="var(--gear-accent, #10B981)"/>
             </svg>
           </button>
           <button id="btnCloseDrawer" class="icon-btn" aria-label="Fechar">
@@ -307,7 +292,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v56</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v57</div>
         </div>
       </div>
     </aside>
@@ -487,23 +472,8 @@
         <div class="profile-modal-header">
           <div class="profile-modal-avatar settings-modal-icon-box">
             <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
-              <defs>
-                <mask id="capriGearMaskMdl">
-                  <rect width="24" height="24" fill="#000"/>
-                  <circle cx="12" cy="12" r="6.6" fill="#fff"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(0 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(45 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(135 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(180 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(225 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(270 12 12)"/>
-                  <rect x="10.2" y="2.0" width="3.6" height="4.8" rx="1.2" fill="#fff" transform="rotate(315 12 12)"/>
-                  <circle cx="12" cy="12" r="3.4" fill="#000"/>
-                  <rect x="12.2" y="8.8" width="10" height="6.4" rx="1" fill="#000"/>
-                </mask>
-              </defs>
-              <rect width="24" height="24" fill="currentColor" mask="url(#capriGearMaskMdl)"/>
-              <rect x="12.8" y="10.1" width="9.2" height="3.8" rx="1.4" fill="var(--gear-accent, #10B981)"/>
+              <path d="M 17.62 15.65 L 20.03 17.62 L 17.62 20.03 L 15.65 17.62 L 13.39 18.55 L 13.7 21.65 L 10.3 21.65 L 10.61 18.55 L 8.35 17.62 L 6.38 20.03 L 3.97 17.62 L 6.38 15.65 L 5.45 13.39 L 2.35 13.7 L 2.35 10.3 L 5.45 10.61 L 6.38 8.35 L 3.97 6.38 L 6.38 3.97 L 8.35 6.38 L 10.61 5.45 L 10.3 2.35 L 13.7 2.35 L 13.39 5.45 L 15.65 6.38 L 17.62 3.97 L 20.03 6.38 L 17.62 8.35 L 18.12 9.27 L 14.79 10.05 A 3.4 3.4 0 1 0 14.79 13.95 L 18.12 14.73 Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/>
+              <rect x="12.8" y="10.2" width="9.2" height="3.6" rx="1.4" fill="var(--gear-accent, #10B981)"/>
             </svg>
           </div>
           <div class="profile-modal-intro">
@@ -571,6 +541,6 @@
 
   </div>
 
-  <script src="app.js?v=42.0"></script>
+  <script src="app.js?v=43.0"></script>
 </body>
 </html>
