@@ -8,6 +8,7 @@
   const STORAGE_KEY = 'financas_notes_v1';
   const ACTIVE_NOTE_KEY = 'financas_active_note_id';
   const THEME_STORAGE_KEY = 'capri_theme_v1';
+  const NOTE_ORDER_KEY = 'capri_note_order_v1';
 
   // Template inicial vazio caso o usuário abra pela primeira vez
   const DEFAULT_INITIAL_NOTE = {
@@ -24,12 +25,12 @@
   let currentView = 'editor'; // 'editor' | 'cards'
   let currentDashboardTab = 'balance'; // 'balance' | 'chart'
   let chartSelectedNoteId = null;
+  let suppressNoteClickUntil = 0;
 
   // --- Elementos do DOM ---
   const editorWrapper = document.getElementById('editorWrapper');
   const noteTitleInput = document.getElementById('noteTitleInput');
   const editor = document.getElementById('editor');
-  const currentNoteTitle = document.getElementById('currentNoteTitle');
 
   // Visões
   const editorView = document.getElementById('editorView');
@@ -1363,13 +1364,58 @@
     if (!Array.isArray(notes) || notes.length === 0) {
       notes = [DEFAULT_INITIAL_NOTE];
       saveNotesToStorage();
+      saveNoteOrder();
     } else {
+      applySavedNoteOrder();
       saveNotesToStorageLocalOnly();
     }
 
     const savedActiveId = localStorage.getItem(ACTIVE_NOTE_KEY);
     const found = notes.find((n) => n.id === savedActiveId);
     currentNoteId = found ? found.id : notes[0].id;
+  }
+
+  function saveNoteOrder() {
+    try {
+      const orderIds = notes.map((n) => n.id);
+      localStorage.setItem(NOTE_ORDER_KEY, JSON.stringify(orderIds));
+    } catch (e) {}
+  }
+
+  function applySavedNoteOrder({ fallbackSortByUpdatedAt = false } = {}) {
+    let savedOrder = null;
+    try {
+      const raw = localStorage.getItem(NOTE_ORDER_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          savedOrder = parsed;
+        }
+      }
+    } catch (e) {}
+
+    if (savedOrder) {
+      const rank = new Map(savedOrder.map((id, idx) => [id, idx]));
+      const known = [];
+      const unknown = [];
+      notes.forEach((n) => {
+        if (rank.has(n.id)) {
+          known.push(n);
+        } else {
+          unknown.push(n);
+        }
+      });
+      known.sort((a, b) => rank.get(a.id) - rank.get(b.id));
+      if (fallbackSortByUpdatedAt) {
+        unknown.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+      notes = [...unknown, ...known];
+      return;
+    }
+
+    if (fallbackSortByUpdatedAt) {
+      notes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
   }
 
   function saveNotesToStorageLocalOnly() {
@@ -1781,7 +1827,6 @@
     currentNoteId = found ? found.id : notes[0].id;
     const active = getActiveNote();
     if (active) {
-      currentNoteTitle.textContent = active.title;
       if (noteTitleInput && document.activeElement !== noteTitleInput) {
         noteTitleInput.value = active.title;
       }
@@ -1842,8 +1887,8 @@
         const localHasOnlyEmptyDefault = notes.length === 1 && (!notes[0].content || !notes[0].content.trim());
         if (initialLoad && localHasOnlyEmptyDefault) {
           notes = diskFiles
-            .map((df) => parseMarkdownToNote(df.text, df.fileName, df.lastModified))
-            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            .map((df) => parseMarkdownToNote(df.text, df.fileName, df.lastModified));
+          applySavedNoteOrder({ fallbackSortByUpdatedAt: true });
           saveNotesToStorageLocalOnly();
           applyNotesToUI();
         } else {
@@ -1892,7 +1937,7 @@
             }
           }
 
-          notes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          applySavedNoteOrder({ fallbackSortByUpdatedAt: true });
           if (changed) {
             saveNotesToStorageLocalOnly();
             applyNotesToUI();
@@ -2024,8 +2069,9 @@
     const active = getActiveNote();
     if (!active) return;
 
-    currentNoteTitle.textContent = active.title;
-    if (noteTitleInput) {
+    if (noteTitleInput && document.activeElement !== noteTitleInput) {
+      noteTitleInput.value = active.title;
+    } else if (noteTitleInput && noteTitleInput.value !== active.title) {
       noteTitleInput.value = active.title;
     }
 
@@ -2046,6 +2092,7 @@
     notes.forEach((note) => {
       const item = document.createElement('div');
       item.className = `note-item ${note.id === currentNoteId ? 'active' : ''}`;
+      item.dataset.noteId = note.id;
 
       // Extrai somatório rápido da nota com prefixo padronizado "Saldo:" e cor semântica
       const parsed = processDocument(note.content, 0, 0);
@@ -2068,6 +2115,7 @@
       `;
 
       item.addEventListener('click', (e) => {
+        if (Date.now() < suppressNoteClickUntil) return;
         if (e.target.classList.contains('note-item-del')) {
           e.stopPropagation();
           deleteNote(note.id);
@@ -2080,12 +2128,286 @@
     });
   }
 
+  function setupDrawerNoteReordering() {
+    if (!notesList) return;
+    const scrollContainer = drawer ? drawer.querySelector('.drawer-content') : null;
+    const HOLD_DELAY_TOUCH_MS = 300;
+    const HOLD_DELAY_MOUSE_MS = 220;
+    const MOVE_CANCEL_PX = 8;
+
+    const drag = {
+      holdTimer: null,
+      holding: false,
+      active: false,
+      mode: null,
+      sourceEl: null,
+      cloneEl: null,
+      startX: 0,
+      startY: 0,
+      lastClientY: 0,
+      offsetY: 0,
+      height: 0,
+      lastTouchAt: 0,
+      rafId: null
+    };
+
+    function clearHoldTimer() {
+      if (drag.holdTimer) {
+        clearTimeout(drag.holdTimer);
+        drag.holdTimer = null;
+      }
+      drag.holding = false;
+    }
+
+    function stopAutoScroll() {
+      if (drag.rafId) {
+        cancelAnimationFrame(drag.rafId);
+        drag.rafId = null;
+      }
+    }
+
+    function reorderDomAtClientY(clientY) {
+      if (!drag.active || !drag.cloneEl || !drag.sourceEl) return;
+      const top = clientY - drag.offsetY;
+      drag.cloneEl.style.top = `${top}px`;
+      const dragCenterY = top + drag.height / 2;
+
+      const siblings = Array.from(notesList.children);
+      const sourceIndex = siblings.indexOf(drag.sourceEl);
+      for (let i = 0; i < siblings.length; i++) {
+        const sibling = siblings[i];
+        if (sibling === drag.sourceEl) continue;
+        const r = sibling.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        if (i < sourceIndex && dragCenterY < mid) {
+          notesList.insertBefore(drag.sourceEl, sibling);
+          break;
+        }
+        if (i > sourceIndex && dragCenterY > mid) {
+          notesList.insertBefore(drag.sourceEl, sibling.nextSibling);
+          break;
+        }
+      }
+    }
+
+    function runAutoScroll() {
+      if (!drag.active) return;
+      if (scrollContainer) {
+        const box = scrollContainer.getBoundingClientRect();
+        const edgeThreshold = 52;
+        let delta = 0;
+        if (drag.lastClientY < box.top + edgeThreshold) {
+          delta = -Math.ceil(((box.top + edgeThreshold) - drag.lastClientY) * 0.22);
+        } else if (drag.lastClientY > box.bottom - edgeThreshold) {
+          delta = Math.ceil((drag.lastClientY - (box.bottom - edgeThreshold)) * 0.22);
+        }
+        if (delta !== 0) {
+          const prevScroll = scrollContainer.scrollTop;
+          scrollContainer.scrollTop += delta;
+          if (scrollContainer.scrollTop !== prevScroll) {
+            reorderDomAtClientY(drag.lastClientY);
+          }
+        }
+      }
+      drag.rafId = requestAnimationFrame(runAutoScroll);
+    }
+
+    function activateDrag() {
+      if (!drag.holding || !drag.sourceEl) return;
+      drag.holding = false;
+      drag.active = true;
+      suppressNoteClickUntil = Date.now() + 10000;
+
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(18);
+        } catch (err) {}
+      }
+
+      const rect = drag.sourceEl.getBoundingClientRect();
+      drag.height = rect.height;
+      drag.offsetY = drag.lastClientY - rect.top;
+
+      const clone = drag.sourceEl.cloneNode(true);
+      clone.className = drag.sourceEl.className + ' is-drag-floating';
+      clone.style.left = `${rect.left}px`;
+      clone.style.top = `${rect.top}px`;
+      clone.style.width = `${rect.width}px`;
+      clone.style.height = `${rect.height}px`;
+      document.body.appendChild(clone);
+      drag.cloneEl = clone;
+
+      drag.sourceEl.classList.add('is-drag-placeholder');
+      notesList.classList.add('is-reordering');
+      drag.rafId = requestAnimationFrame(runAutoScroll);
+    }
+
+    function finishDrag() {
+      clearHoldTimer();
+      stopAutoScroll();
+      if (!drag.active) {
+        drag.sourceEl = null;
+        drag.mode = null;
+        return;
+      }
+
+      drag.active = false;
+      suppressNoteClickUntil = Date.now() + 280;
+
+      if (drag.cloneEl) {
+        drag.cloneEl.remove();
+        drag.cloneEl = null;
+      }
+      if (drag.sourceEl) {
+        drag.sourceEl.classList.remove('is-drag-placeholder');
+        drag.sourceEl = null;
+      }
+      drag.mode = null;
+      notesList.classList.remove('is-reordering');
+
+      const orderedIds = Array.from(notesList.querySelectorAll('.note-item[data-note-id]'))
+        .map((el) => el.dataset.noteId);
+      if (orderedIds.length > 0) {
+        const byId = new Map(notes.map((n) => [n.id, n]));
+        const reordered = [];
+        orderedIds.forEach((id) => {
+          const item = byId.get(id);
+          if (item) {
+            reordered.push(item);
+            byId.delete(id);
+          }
+        });
+        byId.forEach((remaining) => reordered.push(remaining));
+        notes = reordered;
+        saveNoteOrder();
+        saveNotesToStorageLocalOnly();
+        renderDrawerNotesList();
+      }
+    }
+
+    function cancelHold() {
+      clearHoldTimer();
+      if (!drag.active) {
+        drag.sourceEl = null;
+        drag.mode = null;
+      }
+    }
+
+    notesList.addEventListener('touchstart', (e) => {
+      drag.lastTouchAt = Date.now();
+      if (e.touches.length !== 1 || notes.length <= 1) return;
+      if (e.target.closest('.note-item-del')) return;
+      const item = e.target.closest('.note-item');
+      if (!item) return;
+
+      const touch = e.touches[0];
+      drag.mode = 'touch';
+      drag.sourceEl = item;
+      drag.holding = true;
+      drag.startX = touch.clientX;
+      drag.startY = touch.clientY;
+      drag.lastClientY = touch.clientY;
+      drag.holdTimer = setTimeout(activateDrag, HOLD_DELAY_TOUCH_MS);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (drag.mode !== 'touch' || (!drag.holding && !drag.active)) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      drag.lastClientY = touch.clientY;
+
+      if (drag.holding && !drag.active) {
+        if (
+          Math.abs(touch.clientX - drag.startX) > MOVE_CANCEL_PX ||
+          Math.abs(touch.clientY - drag.startY) > MOVE_CANCEL_PX
+        ) {
+          cancelHold();
+        }
+        return;
+      }
+
+      if (drag.active) {
+        e.preventDefault();
+        reorderDomAtClientY(touch.clientY);
+      }
+    }, { passive: false });
+
+    const onTouchEnd = () => {
+      drag.lastTouchAt = Date.now();
+      if (drag.mode !== 'touch') return;
+      if (drag.active) {
+        finishDrag();
+      } else {
+        cancelHold();
+      }
+    };
+    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('touchcancel', onTouchEnd);
+
+    notesList.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || Date.now() - drag.lastTouchAt < 700 || notes.length <= 1) return;
+      if (e.target.closest('.note-item-del')) return;
+      const item = e.target.closest('.note-item');
+      if (!item) return;
+
+      drag.mode = 'mouse';
+      drag.sourceEl = item;
+      drag.holding = true;
+      drag.startX = e.clientX;
+      drag.startY = e.clientY;
+      drag.lastClientY = e.clientY;
+      drag.holdTimer = setTimeout(activateDrag, HOLD_DELAY_MOUSE_MS);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (drag.mode !== 'mouse' || (!drag.holding && !drag.active)) return;
+      drag.lastClientY = e.clientY;
+
+      if (drag.holding && !drag.active) {
+        if (
+          Math.abs(e.clientX - drag.startX) > MOVE_CANCEL_PX ||
+          Math.abs(e.clientY - drag.startY) > MOVE_CANCEL_PX
+        ) {
+          cancelHold();
+        }
+        return;
+      }
+
+      if (drag.active) {
+        e.preventDefault();
+        reorderDomAtClientY(e.clientY);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (drag.mode !== 'mouse') return;
+      if (drag.active) {
+        finishDrag();
+      } else {
+        cancelHold();
+      }
+    });
+
+    notesList.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.note-item')) {
+        e.preventDefault();
+      }
+    });
+
+    if (scrollContainer) {
+      scrollContainer.addEventListener('scroll', () => {
+        if (drag.holding && !drag.active) {
+          cancelHold();
+        }
+      }, { passive: true });
+    }
+  }
+
   async function renameActiveNote(rawTitle, { silent = false } = {}) {
     const active = getActiveNote();
     if (!active) return;
 
     const cleanTitle = String(rawTitle || '').replace(/\s+/g, ' ').trim() || 'Sem Título';
-    if (currentNoteTitle) currentNoteTitle.textContent = cleanTitle;
     if (noteTitleInput && noteTitleInput.value !== cleanTitle && document.activeElement !== noteTitleInput) {
       noteTitleInput.value = cleanTitle;
     }
@@ -2131,6 +2453,7 @@
     };
 
     notes.unshift(newNote);
+    saveNoteOrder();
     saveNotesToStorageLocalOnly();
     writeNoteFileToDisk(newNote).then(() => updateFolderUI());
     switchNote(newNote.id);
@@ -2189,6 +2512,7 @@
     };
 
     notes.unshift(newNote);
+    saveNoteOrder();
     saveNotesToStorageLocalOnly();
     writeNoteFileToDisk(newNote).then(() => updateFolderUI());
     switchNote(newNote.id);
@@ -2204,6 +2528,7 @@
     if (!confirm(`Deseja realmente excluir a nota "${note ? note.title : ''}"?`)) return;
 
     notes = notes.filter((n) => n.id !== noteId);
+    saveNoteOrder();
     saveNotesToStorageLocalOnly();
     deleteNoteFileFromDisk(note).then(() => updateFolderUI());
 
@@ -2280,6 +2605,7 @@
     }
 
     if (importedCount > 0) {
+      saveNoteOrder();
       saveNotesToStorageLocalOnly();
       if (lastImportedId) switchNote(lastImportedId);
       updateFolderUI();
@@ -2313,6 +2639,7 @@
             ...n,
             fileName: n.fileName || noteTitleToFileName(n.title, imported, n.id)
           }));
+          saveNoteOrder();
           saveNotesToStorageLocalOnly();
           for (const n of notes) {
             await writeNoteFileToDisk(n);
@@ -2390,13 +2717,9 @@
   // --- Registro de Eventos da Interface ---
 
   function setupEvents() {
-    // Editor & Título inline estilo Samsung Notes
+    // Editor & Título editável no cabeçalho abaixo do nome da pasta
     let titleRenameTimer = null;
     safeOn(noteTitleInput, 'input', () => {
-      const val = noteTitleInput.value;
-      if (currentNoteTitle) {
-        currentNoteTitle.textContent = val.trim() || 'Sem Título';
-      }
       clearTimeout(titleRenameTimer);
       titleRenameTimer = setTimeout(() => {
         renameActiveNote(noteTitleInput.value, { silent: true });
@@ -2407,8 +2730,11 @@
         e.preventDefault();
         clearTimeout(titleRenameTimer);
         renameActiveNote(noteTitleInput.value, { silent: true });
-        if (noteTitleInput) noteTitleInput.value = (getActiveNote() || {}).title || '';
-        if (editor) editor.focus();
+        if (noteTitleInput) {
+          noteTitleInput.value = (getActiveNote() || {}).title || '';
+          noteTitleInput.blur();
+        }
+        if (currentView === 'editor' && editor) editor.focus();
       }
     });
     safeOn(noteTitleInput, 'blur', () => {
@@ -2416,13 +2742,8 @@
       renameActiveNote(noteTitleInput.value, { silent: true });
       if (noteTitleInput) noteTitleInput.value = (getActiveNote() || {}).title || '';
     });
-    safeOn(currentNoteTitle, 'click', () => {
-      if (currentView !== 'editor') toggleView();
-      if (noteTitleInput) {
-        noteTitleInput.focus();
-        noteTitleInput.select();
-      }
-    });
+
+    setupDrawerNoteReordering();
 
     safeOn(editor, 'beforeinput', handleEditorBeforeInput);
     safeOn(editor, 'input', handleEditorInput);

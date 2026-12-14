@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=49.0">
+  <link rel="stylesheet" href="style.css?v=50.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -135,7 +135,17 @@
         </button>
         <div class="header-title-stack">
           <span id="headerFolderLabel" class="header-folder-label">Cofre Local</span>
-          <span id="currentNoteTitle" class="note-title">Nov. 2026</span>
+          <input
+            type="text"
+            id="noteTitleInput"
+            class="note-title note-title-input"
+            value="Nov. 2026"
+            placeholder="Título da nota"
+            maxlength="40"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Título da nota"
+          >
         </div>
       </div>
 
@@ -182,18 +192,6 @@
       <section id="editorView" class="view-section active">
         <div id="editorWrapper" class="editor-wrapper">
           <div class="editor-sheet">
-            <div class="editor-title-row">
-              <input
-                type="text"
-                id="noteTitleInput"
-                class="note-inline-title-input"
-                placeholder="Título da nota"
-                maxlength="40"
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="Título da nota"
-              >
-            </div>
             <div
               id="editor"
               class="editor-textarea is-empty"
@@ -368,7 +366,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v63</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v64</div>
         </div>
       </div>
     </aside>
@@ -670,6 +668,6 @@
 
   </div>
 
-  <script src="app.js?v=49.0"></script>
+  <script src="app.js?v=50.0"></script>
 </body>
 </html>

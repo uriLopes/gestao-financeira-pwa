@@ -324,6 +324,38 @@ html, body {
   user-select: none;
 }
 
+.note-title-input {
+  width: 100%;
+  flex: 0 0 auto;
+  display: block;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  border-radius: 0;
+  outline: none;
+  padding: 1px 0 2px;
+  margin: 0;
+  font-family: var(--font-sans);
+  caret-color: var(--accent-emerald);
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s ease;
+}
+
+.note-title-input:hover {
+  border-bottom-color: var(--border-subtle);
+}
+
+.note-title-input:focus {
+  border-bottom-color: var(--accent-emerald);
+}
+
+.note-title-input::placeholder {
+  color: var(--text-disabled);
+  font-weight: 600;
+}
+
 .top-actions {
   display: flex;
   align-items: center;
@@ -489,38 +521,12 @@ html, body {
   flex-direction: column;
 }
 
-.editor-title-row {
-  padding: 22px 28px 12px;
-  border-bottom: 1px solid var(--border-row);
-}
-
-.note-inline-title-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-family: var(--font-sans);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-  line-height: 1.25;
-  color: var(--text-main);
-  caret-color: var(--accent-emerald);
-  user-select: text;
-  -webkit-user-select: text;
-}
-
-.note-inline-title-input::placeholder {
-  color: var(--text-disabled);
-  font-weight: 600;
-}
-
 /* Editor Principal (Mono exclusivo para conteúdo .md e cálculos) */
 .editor-textarea {
   width: 100%;
   flex: 1;
-  min-height: 55vh;
-  padding: 18px 28px calc(56px + env(safe-area-inset-bottom, 0px));
+  min-height: 60vh;
+  padding: 28px 28px calc(56px + env(safe-area-inset-bottom, 0px));
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 15.5px;
@@ -542,14 +548,8 @@ html, body {
 }
 
 @media (max-width: 640px) {
-  .editor-title-row {
-    padding: 16px 18px 10px;
-  }
-  .note-inline-title-input {
-    font-size: 20px;
-  }
   .editor-textarea {
-    padding: 14px 18px calc(48px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 18px calc(48px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1504,7 +1504,41 @@ html[data-theme="light"] .globe-light-only {
   border: 1px solid var(--border-subtle);
   cursor: pointer;
   box-shadow: none;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.notes-list.is-reordering .note-item {
+  touch-action: none;
+}
+
+.note-item.is-drag-placeholder {
+  opacity: 0.32;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 1.5px dashed var(--border-active);
+  transform: none !important;
+}
+
+.note-item.is-drag-placeholder > * {
+  visibility: hidden;
+}
+
+.note-item.is-drag-floating {
+  position: fixed;
+  z-index: 95;
+  margin: 0;
+  pointer-events: none;
+  background-color: var(--bg-surface-elevated);
+  background-image: var(--png-bg-elevated) !important;
+  background-repeat: repeat;
+  border: 1.5px solid var(--accent-emerald);
+  box-shadow: none;
+  transform: scale(1.025);
+  transition: none;
 }
 
 .note-item:hover {
@@ -2456,12 +2490,8 @@ html[data-theme="light"] .folder-pill-badge.pending {
   }
 
   /* Espaço extra para não encostar atrás do dock flutuante */
-  .editor-title-row {
-    padding: 16px 18px 10px;
-  }
-
   .editor-textarea {
-    padding: 16px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 18px calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .cards-container {
