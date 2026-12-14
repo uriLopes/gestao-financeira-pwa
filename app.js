@@ -7,6 +7,7 @@
   // --- Constantes e Configurações ---
   const STORAGE_KEY = 'financas_notes_v1';
   const ACTIVE_NOTE_KEY = 'financas_active_note_id';
+  const THEME_STORAGE_KEY = 'capri_theme_v1';
 
   // Template inicial vazio caso o usuário abra pela primeira vez
   const DEFAULT_INITIAL_NOTE = {
@@ -120,6 +121,15 @@
   const profileMsgError = document.getElementById('profileMsgError');
   const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnCloseProfileModal = document.getElementById('btnCloseProfileModal');
+
+  // Configurações & Tema
+  const btnOpenSettings = document.getElementById('btnOpenSettings');
+  const modalSettings = document.getElementById('modalSettings');
+  const btnCloseSettingsModal = document.getElementById('btnCloseSettingsModal');
+  const btnToggleThemeRow = document.getElementById('btnToggleThemeRow');
+  const themeToggleSwitch = document.getElementById('themeToggleSwitch');
+  const themeStatusSub = document.getElementById('themeStatusSub');
+  const themePreviewIcon = document.getElementById('themePreviewIcon');
 
   // Toast
   const toast = document.getElementById('toast');
@@ -2183,15 +2193,80 @@
       renderAvatarElement(profileCurrentAvatar, avatar);
     });
 
+    safeOn(btnOpenSettings, 'click', openSettingsModal);
+    safeOn(btnCloseSettingsModal, 'click', closeSettingsModal);
+    safeOn(modalSettings, 'click', (e) => {
+      if (e.target === modalSettings) closeSettingsModal();
+    });
+    safeOn(btnToggleThemeRow, 'click', toggleTheme);
+
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       closeQuickMenu();
       closeDrawer();
       closeUserProfileModal();
       closeFolderModal();
+      closeSettingsModal();
       if (modalNewNote) modalNewNote.classList.add('hidden');
       if (modalDuplicate) modalDuplicate.classList.add('hidden');
     });
+  }
+
+  // --- Aparência (Dark OLED / Light Mode) ---
+
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    } catch (e) {
+      return 'dark';
+    }
+  }
+
+  function applyTheme(theme, { save = false } = {}) {
+    const isLight = theme === 'light';
+    if (isLight) {
+      document.documentElement.dataset.theme = 'light';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+    const supportedMeta = document.querySelector('meta[name="supported-color-schemes"]');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#F7F8FA' : '#000000');
+    if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', isLight ? 'light only' : 'dark only');
+    if (supportedMeta) supportedMeta.setAttribute('content', isLight ? 'light' : 'dark');
+
+    if (btnToggleThemeRow) btnToggleThemeRow.setAttribute('aria-checked', isLight ? 'true' : 'false');
+    if (themeToggleSwitch) themeToggleSwitch.classList.toggle('is-on', isLight);
+    if (themeStatusSub) themeStatusSub.textContent = isLight ? 'Ativado' : 'Desativado (OLED)';
+    if (themePreviewIcon) {
+      themePreviewIcon.innerHTML = isLight
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    }
+
+    if (save) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isLight ? 'light' : 'dark');
+      } catch (e) {}
+    }
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    applyTheme(next, { save: true });
+    showToast(next === 'light' ? 'Modo Claro ativado' : 'Modo Escuro OLED ativado');
+  }
+
+  function openSettingsModal() {
+    closeDrawer();
+    applyTheme(getSavedTheme(), { save: false });
+    if (modalSettings) modalSettings.classList.remove('hidden');
+  }
+
+  function closeSettingsModal() {
+    if (modalSettings) modalSettings.classList.add('hidden');
   }
 
   // --- Registro do Service Worker (PWA 100% Off-line) ---
@@ -2237,6 +2312,7 @@
 
   function init() {
     const bootStart = Date.now();
+    applyTheme(getSavedTheme(), { save: false });
     loadNotesFromStorage();
     setupEvents();
     registerServiceWorker();
