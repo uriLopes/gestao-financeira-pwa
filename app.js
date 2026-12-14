@@ -3446,7 +3446,7 @@
       toast: 'Modo Contraste ativado'
     },
     light: {
-      themeColor: '#F8F9FA',
+      themeColor: '#F1F3F5',
       colorScheme: 'only light',
       supported: 'light',
       toast: 'Modo Claro ativado'

@@ -171,23 +171,23 @@ html[data-theme="duo"] body {
 }
 
 html[data-theme="light"] {
-  --bg-oled: #F8F9FA;
+  --bg-oled: #F1F3F5;
   --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #F1F3F5;
-  --bg-surface-hover: #E9ECEF;
+  --bg-surface-elevated: #E6E9ED;
+  --bg-surface-hover: #DCE0E6;
   --bg-input: #FFFFFF;
   --card-gradient: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
-  --border-subtle: #E5E7EB;
-  --border-pill: #D1D5DB;
+  --border-subtle: #DFE2E7;
+  --border-pill: #CFD4DC;
   --border-active: #9CA3AF;
   --border-row: #E5E7EB;
   --overlay-scrim: rgba(17, 24, 39, 0.45);
   --gear-accent: #15803D;
   /* Gradiente de dois pontos quase idênticos no Light Mode: sem PNG 1x1 claro (<24px) que o DarkModeImageClassifier do Galaxy S24 escurece */
-  --png-bg-canvas: linear-gradient(180deg, #F8F9FA 0%, #F7F8FA 100%);
+  --png-bg-canvas: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
   --png-bg-surface: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
-  --png-bg-elevated: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
-  --png-bg-elevated-hover: linear-gradient(180deg, #E9ECEF 0%, #E6E9ED 100%);
+  --png-bg-elevated: linear-gradient(180deg, #E6E9ED 0%, #E3E7EC 100%);
+  --png-bg-elevated-hover: linear-gradient(180deg, #DCE0E6 0%, #D8DDE4 100%);
   --png-bg-input: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
 
   --text-main: #111827;
@@ -210,8 +210,8 @@ html[data-theme="light"] {
 }
 
 html[data-theme="light"] body {
-  background-color: var(--bg-oled);
-  background-image: linear-gradient(180deg, #F8F9FA 0%, #F7F8FA 100%);
+  background-color: #F1F3F5;
+  background-image: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
   color: var(--text-main);
 }
 
@@ -219,23 +219,23 @@ html[data-theme="light"] body {
    MODO INTERMEDIARIO P&B: CONTRASTE / DUO (PRETO OLED + PAPEL CLARO)
    ========================================================================== */
 html[data-theme="duo"] {
-  --bg-oled: #F4F4F6;
+  --bg-oled: #F1F3F5;
   --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #ECECEF;
-  --bg-surface-hover: #E2E2E7;
+  --bg-surface-elevated: #E6E9ED;
+  --bg-surface-hover: #DCE0E6;
   --bg-input: #FFFFFF;
   --card-gradient: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
-  --border-subtle: #E4E4E7;
-  --border-pill: #D4D4D8;
+  --border-subtle: #DFE2E7;
+  --border-pill: #CFD4DC;
   --border-active: #18181B;
   --border-row: #E4E4E7;
   --overlay-scrim: rgba(9, 9, 11, 0.55);
   --gear-accent: #10B981;
 
-  --png-bg-canvas: linear-gradient(180deg, #F4F4F6 0%, #F2F2F5 100%);
+  --png-bg-canvas: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
   --png-bg-surface: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
-  --png-bg-elevated: linear-gradient(180deg, #ECECEF 0%, #EAEAEF 100%);
-  --png-bg-elevated-hover: linear-gradient(180deg, #E2E2E7 0%, #DFDFE5 100%);
+  --png-bg-elevated: linear-gradient(180deg, #E6E9ED 0%, #E3E7EC 100%);
+  --png-bg-elevated-hover: linear-gradient(180deg, #DCE0E6 0%, #D8DDE4 100%);
   --png-bg-input: linear-gradient(180deg, #FFFFFF 0%, #FEFEFE 100%);
 
   --text-main: #09090B;
@@ -258,8 +258,8 @@ html[data-theme="duo"] {
 }
 
 html[data-theme="duo"] body {
-  background-color: #F4F4F6;
-  background-image: linear-gradient(180deg, #F4F4F6 0%, #F2F2F5 100%);
+  background-color: #F1F3F5;
+  background-image: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
   color: #09090B;
 }
 
@@ -2760,11 +2760,11 @@ html[data-theme="light"] .modal-btn.primary {
 }
 
 .theme-swatch-dot.is-duo {
-  background: linear-gradient(135deg, #09090B 50%, #FFFFFF 50%);
+  background: linear-gradient(135deg, #09090B 50%, #F1F3F5 50%);
 }
 
 .theme-swatch-dot.is-light {
-  background-color: #F8F9FA;
+  background-color: #F1F3F5;
 }
 
 .settings-browser-hint {

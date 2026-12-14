@@ -15,7 +15,7 @@
         var scs = document.querySelector('meta[name="supported-color-schemes"]');
         if (saved === 'light') {
           document.documentElement.dataset.theme = 'light';
-          if (tc) tc.setAttribute('content', '#F8F9FA');
+          if (tc) tc.setAttribute('content', '#F1F3F5');
           if (cs) cs.setAttribute('content', 'only light');
           if (scs) scs.setAttribute('content', 'light');
         } else if (saved === 'duo') {
@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=56.0">
+  <link rel="stylesheet" href="style.css?v=57.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -78,7 +78,7 @@
       background-color: #2B2D31;
     }
     html[data-theme="light"] #capriLoadingScreen {
-      background-color: #F8F9FA;
+      background-color: #F1F3F5;
     }
     #capriLoadingScreen.fade-out {
       opacity: 0;
@@ -374,7 +374,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v70</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v71</div>
         </div>
       </div>
       <div id="resizerLeft" class="desktop-col-resizer desktop-col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do menu lateral" tabindex="0"></div>
@@ -690,6 +690,6 @@
 
   </div>
 
-  <script src="app.js?v=56.0"></script>
+  <script src="app.js?v=57.0"></script>
 </body>
 </html>
