@@ -474,18 +474,53 @@ html, body {
   background-image: var(--png-bg-canvas);
   background-repeat: repeat;
   position: relative;
+  overflow-y: auto;
   display: flex;
   justify-content: center;
   cursor: text;
 }
 
+.editor-sheet {
+  width: 100%;
+  max-width: 680px;
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-title-row {
+  padding: 22px 28px 12px;
+  border-bottom: 1px solid var(--border-row);
+}
+
+.note-inline-title-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+  color: var(--text-main);
+  caret-color: var(--accent-emerald);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.note-inline-title-input::placeholder {
+  color: var(--text-disabled);
+  font-weight: 600;
+}
+
 /* Editor Principal (Mono exclusivo para conteúdo .md e cálculos) */
 .editor-textarea {
   width: 100%;
-  max-width: 680px;
-  margin: 0 auto;
-  height: 100%;
-  padding: 28px 28px calc(56px + env(safe-area-inset-bottom, 0px));
+  flex: 1;
+  min-height: 55vh;
+  padding: 18px 28px calc(56px + env(safe-area-inset-bottom, 0px));
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 15.5px;
@@ -500,15 +535,21 @@ html, body {
   white-space: pre-wrap;
   word-wrap: break-word;
   tab-size: 2;
-  overflow-y: auto;
+  overflow-y: visible;
   box-sizing: border-box;
   user-select: text;
   -webkit-user-select: text;
 }
 
 @media (max-width: 640px) {
+  .editor-title-row {
+    padding: 16px 18px 10px;
+  }
+  .note-inline-title-input {
+    font-size: 20px;
+  }
   .editor-textarea {
-    padding: 12px 18px calc(48px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 18px calc(48px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -2415,8 +2456,12 @@ html[data-theme="light"] .folder-pill-badge.pending {
   }
 
   /* Espaço extra para não encostar atrás do dock flutuante */
+  .editor-title-row {
+    padding: 16px 18px 10px;
+  }
+
   .editor-textarea {
-    padding: 20px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 18px calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .cards-container {

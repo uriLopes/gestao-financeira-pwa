@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=48.0">
+  <link rel="stylesheet" href="style.css?v=49.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -180,18 +180,32 @@
       
       <!-- Visão 1: Bloco de Notas Inteligente -->
       <section id="editorView" class="view-section active">
-        <div class="editor-wrapper">
-          <div
-            id="editor"
-            class="editor-textarea is-empty"
-            contenteditable="true"
-            role="textbox"
-            aria-multiline="true"
-            spellcheck="false"
-            autocorrect="off"
-            autocapitalize="off"
-            data-placeholder="Comece digitando //nome para criar uma seção...&#10;Ex: //gastos essenciais&#10;• Aluguel: 1200&#10;Use /v/ texto /v/ para escrever em verde"
-          ></div>
+        <div id="editorWrapper" class="editor-wrapper">
+          <div class="editor-sheet">
+            <div class="editor-title-row">
+              <input
+                type="text"
+                id="noteTitleInput"
+                class="note-inline-title-input"
+                placeholder="Título da nota"
+                maxlength="40"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Título da nota"
+              >
+            </div>
+            <div
+              id="editor"
+              class="editor-textarea is-empty"
+              contenteditable="true"
+              role="textbox"
+              aria-multiline="true"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="off"
+              data-placeholder="Comece digitando //nome para criar uma seção...&#10;Ex: //gastos essenciais&#10;• Aluguel: 1200&#10;Use /v/ texto /v/ para escrever em verde"
+            ></div>
+          </div>
         </div>
       </section>
 
@@ -354,7 +368,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v62</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v63</div>
         </div>
       </div>
     </aside>
@@ -656,6 +670,6 @@
 
   </div>
 
-  <script src="app.js?v=48.0"></script>
+  <script src="app.js?v=49.0"></script>
 </body>
 </html>

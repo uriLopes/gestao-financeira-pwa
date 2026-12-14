@@ -26,6 +26,8 @@
   let chartSelectedNoteId = null;
 
   // --- Elementos do DOM ---
+  const editorWrapper = document.getElementById('editorWrapper');
+  const noteTitleInput = document.getElementById('noteTitleInput');
   const editor = document.getElementById('editor');
   const currentNoteTitle = document.getElementById('currentNoteTitle');
 
@@ -1780,6 +1782,9 @@
     const active = getActiveNote();
     if (active) {
       currentNoteTitle.textContent = active.title;
+      if (noteTitleInput && document.activeElement !== noteTitleInput) {
+        noteTitleInput.value = active.title;
+      }
       if (getEditorText() !== active.content) {
         const { selStart, selEnd } = getEditorState();
         setEditorState(active.content, selStart, selEnd, document.activeElement === editor);
@@ -2020,6 +2025,9 @@
     if (!active) return;
 
     currentNoteTitle.textContent = active.title;
+    if (noteTitleInput) {
+      noteTitleInput.value = active.title;
+    }
 
     // Processa inicialmente e renderiza com suporte ao /v/ ... /v/ verde
     const parsed = processDocument(active.content, 0, 0);
@@ -2070,6 +2078,46 @@
 
       notesList.appendChild(item);
     });
+  }
+
+  async function renameActiveNote(rawTitle, { silent = false } = {}) {
+    const active = getActiveNote();
+    if (!active) return;
+
+    const cleanTitle = String(rawTitle || '').replace(/\s+/g, ' ').trim() || 'Sem Título';
+    if (currentNoteTitle) currentNoteTitle.textContent = cleanTitle;
+    if (noteTitleInput && noteTitleInput.value !== cleanTitle && document.activeElement !== noteTitleInput) {
+      noteTitleInput.value = cleanTitle;
+    }
+
+    if (active.title === cleanTitle) return;
+
+    const oldFileName = active.fileName;
+    const nextFileName = noteTitleToFileName(cleanTitle, notes, active.id);
+    active.title = cleanTitle;
+    active.fileName = nextFileName;
+    active.updatedAt = Date.now();
+    active.syncedToDisk = false;
+
+    saveNotesToStorageLocalOnly();
+    renderDrawerNotesList();
+    if (currentDashboardTab === 'chart') {
+      renderMonthlyChart();
+    }
+
+    if (localDirHandle && folderState === 'connected') {
+      const wrote = await writeNoteFileToDisk(active);
+      if (wrote && oldFileName && oldFileName !== nextFileName) {
+        try {
+          await localDirHandle.removeEntry(oldFileName);
+        } catch (err) {}
+      }
+      updateFolderUI();
+    }
+
+    if (!silent) {
+      showToast(`Nota renomeada para "${cleanTitle}"`);
+    }
   }
 
   function createNewNote(title) {
@@ -2342,13 +2390,48 @@
   // --- Registro de Eventos da Interface ---
 
   function setupEvents() {
-    // Editor
+    // Editor & Título inline estilo Samsung Notes
+    let titleRenameTimer = null;
+    safeOn(noteTitleInput, 'input', () => {
+      const val = noteTitleInput.value;
+      if (currentNoteTitle) {
+        currentNoteTitle.textContent = val.trim() || 'Sem Título';
+      }
+      clearTimeout(titleRenameTimer);
+      titleRenameTimer = setTimeout(() => {
+        renameActiveNote(noteTitleInput.value, { silent: true });
+      }, 450);
+    });
+    safeOn(noteTitleInput, 'keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(titleRenameTimer);
+        renameActiveNote(noteTitleInput.value, { silent: true });
+        if (noteTitleInput) noteTitleInput.value = (getActiveNote() || {}).title || '';
+        if (editor) editor.focus();
+      }
+    });
+    safeOn(noteTitleInput, 'blur', () => {
+      clearTimeout(titleRenameTimer);
+      renameActiveNote(noteTitleInput.value, { silent: true });
+      if (noteTitleInput) noteTitleInput.value = (getActiveNote() || {}).title || '';
+    });
+    safeOn(currentNoteTitle, 'click', () => {
+      if (currentView !== 'editor') toggleView();
+      if (noteTitleInput) {
+        noteTitleInput.focus();
+        noteTitleInput.select();
+      }
+    });
+
     safeOn(editor, 'beforeinput', handleEditorBeforeInput);
     safeOn(editor, 'input', handleEditorInput);
     safeOn(editor, 'keydown', handleEditorKeyDown);
     safeOn(editor, 'paste', handleEditorPaste);
-    safeOn(editor ? editor.parentElement : null, 'click', (e) => {
-      if (e.target === editor.parentElement) editor.focus();
+    safeOn(editorWrapper, 'click', (e) => {
+      if (e.target === editorWrapper || e.target === (editor ? editor.parentElement : null)) {
+        editor.focus();
+      }
     });
     safeOn(btnUndo, 'click', undoEditorAction);
     safeOn(btnRedo, 'click', redoEditorAction);
