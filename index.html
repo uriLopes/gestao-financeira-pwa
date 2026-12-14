@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=50.0">
+  <link rel="stylesheet" href="style.css?v=51.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -201,10 +201,17 @@
               spellcheck="false"
               autocorrect="off"
               autocapitalize="off"
-              data-placeholder="Comece digitando //nome para criar uma seção...&#10;Ex: //gastos essenciais&#10;• Aluguel: 1200&#10;Use /v/ texto /v/ para escrever em verde"
             ></div>
           </div>
         </div>
+        <button type="button" id="btnRemoveGreen" class="remove-green-pill hidden" aria-label="Remover destaque verde">
+          <span class="remove-green-dot" aria-hidden="true"></span>
+          <span>Tirar verde</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </section>
 
       <!-- Visão 2: Dashboard Visual em Cards e Gráfico Mensal -->
@@ -278,9 +285,6 @@
               <div class="chart-svg-wrap">
                 <svg id="monthlyChartSvg" class="monthly-chart-svg" viewBox="0 0 360 188" role="img" aria-label="Gráfico de evolução do saldo mensal"></svg>
               </div>
-              <p id="chartEmptyHint" class="chart-empty-hint hidden">
-                Crie notas de outros meses (ex: Jan. 2027) para acompanhar picos e quedas na linha do tempo.
-              </p>
             </div>
 
             <div class="category-card">
@@ -366,7 +370,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v64</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v65</div>
         </div>
       </div>
     </aside>
@@ -389,7 +393,6 @@
     <div id="modalNewNote" class="modal-overlay hidden">
       <div class="modal-card">
         <h3 class="modal-title">Criar Nova Nota</h3>
-        <p class="modal-sub">Informe o nome do mês ou período da nota.</p>
         <input type="text" id="inputNewNoteTitle" class="modal-input" placeholder="Ex: Dez. 2026" maxlength="30">
         <div class="modal-actions">
           <button id="btnCancelNewNote" class="modal-btn secondary">Cancelar</button>
@@ -607,21 +610,31 @@
 
             <div class="manual-item-card">
               <div class="manual-item-head">
-                <span class="manual-item-title">Escrever em verde</span>
+                <span class="manual-item-title">Escrever e tirar verde</span>
                 <code class="manual-code-pill is-green">/v/ texto /v/</code>
               </div>
               <p class="manual-item-desc">
-                Envolva qualquer trecho com <code class="manual-inline-code is-green">/v/ texto /v/</code> (ex: <code class="manual-inline-code is-green">/v/ Internet: 120 /v/</code>) para destacar em verde no editor e marcar com check verde (<code class="manual-inline-code is-green">✓</code>) no Balanço do Mês.
+                Envolva qualquer trecho com <code class="manual-inline-code is-green">/v/ texto /v/</code> (ex: <code class="manual-inline-code is-green">/v/ Internet: 120 /v/</code>) para destacar em verde no editor e marcar com check verde (<code class="manual-inline-code is-green">✓</code>) no Balanço. Para remover, toque no texto verde e aperte <strong>Tirar verde</strong> (ou digite <code class="manual-inline-code">/v/</code> dentro dele).
               </p>
             </div>
 
             <div class="manual-item-card">
               <div class="manual-item-head">
-                <span class="manual-item-title">Balanço e Pasta (.md)</span>
+                <span class="manual-item-title">Evolução do Saldo</span>
+                <code class="manual-code-pill">Gráfico</code>
+              </div>
+              <p class="manual-item-desc">
+                Crie notas com nome de mês (ex: <code class="manual-inline-code">Nov. 2026</code>, <code class="manual-inline-code">Jan. 2027</code>) para acompanhar os picos e quedas na linha do tempo dentro de <strong>Saldo &gt; Gráfico</strong>.
+              </p>
+            </div>
+
+            <div class="manual-item-card">
+              <div class="manual-item-head">
+                <span class="manual-item-title">Organizar e Pasta (.md)</span>
                 <code class="manual-code-pill">Offline</code>
               </div>
               <p class="manual-item-desc">
-                Toque em <strong>Saldo</strong> para ver o resumo completo do mês (ou <strong>Editar</strong> para voltar). No menu lateral, vincule uma pasta em <strong>Pasta Local</strong> para sincronizar todas as notas automaticamente em arquivos <code class="manual-inline-code">.md</code>.
+                Toque no título abaixo do nome da pasta para renomear a nota. No menu lateral, segure e arraste uma nota para reordenar ou vincule uma pasta em <strong>Pasta Local</strong> para salvar tudo em <code class="manual-inline-code">.md</code>.
               </p>
             </div>
           </div>
@@ -668,6 +681,6 @@
 
   </div>
 
-  <script src="app.js?v=50.0"></script>
+  <script src="app.js?v=51.0"></script>
 </body>
 </html>

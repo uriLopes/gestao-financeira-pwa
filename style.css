@@ -507,8 +507,8 @@ html, body {
   background-repeat: repeat;
   position: relative;
   overflow-y: auto;
-  display: flex;
-  justify-content: center;
+  overscroll-behavior: contain;
+  display: block;
   cursor: text;
 }
 
@@ -525,8 +525,8 @@ html, body {
 .editor-textarea {
   width: 100%;
   flex: 1;
-  min-height: 60vh;
-  padding: 28px 28px calc(56px + env(safe-area-inset-bottom, 0px));
+  min-height: 100%;
+  padding: 28px 28px 42vh;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 15.5px;
@@ -549,19 +549,50 @@ html, body {
 
 @media (max-width: 640px) {
   .editor-textarea {
-    padding: 18px 18px calc(48px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 18px calc(48vh + env(safe-area-inset-bottom, 0px));
   }
 }
 
-.editor-textarea.is-empty::before {
-  content: attr(data-placeholder);
+.remove-green-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 36;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background-color: var(--bg-surface-elevated);
+  background-image: var(--png-bg-elevated) !important;
+  background-repeat: repeat;
+  border: 1px solid var(--border-active);
   color: var(--text-main);
-  opacity: 0.4;
-  font-style: normal;
-  font-size: 14.5px;
-  line-height: 1.7;
-  pointer-events: none;
-  white-space: pre-wrap;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.remove-green-pill.hidden {
+  display: none;
+}
+
+.remove-green-pill:active {
+  background-color: var(--bg-surface-hover);
+  background-image: var(--png-bg-elevated-hover) !important;
+}
+
+.remove-green-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-emerald);
+  flex-shrink: 0;
 }
 
 .capri-slash-hint {
@@ -729,14 +760,6 @@ html, body {
 .chart-point-hit {
   fill: transparent;
   cursor: pointer;
-}
-
-.chart-empty-hint {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--text-dim);
-  text-align: center;
 }
 
 .chart-history-head {
@@ -2489,9 +2512,13 @@ html[data-theme="light"] .folder-pill-badge.pending {
     color: var(--text-strong);
   }
 
-  /* Espaço extra para não encostar atrás do dock flutuante */
+  /* Espaço generoso para rolar além da última escrita e evitar sobreposição com dock/teclado */
   .editor-textarea {
-    padding: 18px 18px calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 18px calc(48vh + env(safe-area-inset-bottom, 0px));
+  }
+
+  .remove-green-pill {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   }
 
   .cards-container {

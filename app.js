@@ -61,9 +61,9 @@
   const chartSelectedExpense = document.getElementById('chartSelectedExpense');
   const chartTrendPill = document.getElementById('chartTrendPill');
   const monthlyChartSvg = document.getElementById('monthlyChartSvg');
-  const chartEmptyHint = document.getElementById('chartEmptyHint');
   const chartMonthsCount = document.getElementById('chartMonthsCount');
   const chartMonthsList = document.getElementById('chartMonthsList');
+  const btnRemoveGreen = document.getElementById('btnRemoveGreen');
 
   // Drawer
   const btnMenu = document.getElementById('btnMenu');
@@ -185,7 +185,7 @@
   }
 
   // --- Parser de Números e Linhas + Marcação Verde (/v/ texto /v/) ---
-  const GREEN_SYNTAX_RE = /\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\//g;
+  const GREEN_SYNTAX_RE = /\/v\/[ \t]?([^\n]+?)[ \t]?\/v\//g;
 
   function stripGreenMarkers(str) {
     return String(str || '')
@@ -194,7 +194,7 @@
       .replace(/[ \t]+\/v\//gi, '');
   }
 
-  const EDITOR_SYNTAX_RE = /(?:\/v\/[ \t]?([\s\S]+?)[ \t]?\/v\/)|(?:^(\/\/[^\n]*)$)|(?:^(-> [^\n]*)$)/gm;
+  const EDITOR_SYNTAX_RE = /(?:\/v\/[ \t]?([^\n]+?)[ \t]?\/v\/)|(?:^(\/\/[^\n]*)$)|(?:^(-> [^\n]*)$)/gm;
 
   function isIncomeSectionName(name) {
     const norm = String(name || '')
@@ -445,8 +445,8 @@
       frag.appendChild(sentinelBr);
     }
 
-    editor.innerHTML = '';
-    editor.appendChild(frag);
+    const prevScrollTop = editorWrapper ? editorWrapper.scrollTop : 0;
+    editor.replaceChildren(frag);
     updateEditorEmptyClass(text);
 
     if (restoreSelection && targetStart !== null && document.activeElement === editor) {
@@ -470,6 +470,10 @@
         } catch (err) {}
       }
     }
+    if (editorWrapper) {
+      editorWrapper.scrollTop = prevScrollTop;
+    }
+    updateRemoveGreenPillVisibility();
   }
 
   function parseNumberFromLine(line) {
@@ -682,7 +686,7 @@
     if (!parsedData.sections.length) {
       cardsList.innerHTML = `
         <div class="category-card" style="text-align: center; color: var(--text-dim); padding: 24px;">
-          Nenhuma seção criada ainda.<br>Volte ao editor e digite <code>//nome</code> para começar.
+          Nenhuma seção criada ainda.
         </div>
       `;
       return;
@@ -893,7 +897,6 @@
         chartTrendPill.className = 'chart-trend-pill';
       }
       if (chartMonthsCount) chartMonthsCount.textContent = '0';
-      if (chartEmptyHint) chartEmptyHint.classList.remove('hidden');
       monthlyChartSvg.innerHTML = '';
       chartMonthsList.innerHTML = '';
       return;
@@ -931,10 +934,6 @@
         chartTrendPill.textContent = `${series.length} ${series.length === 1 ? 'mês' : 'meses'}`;
         chartTrendPill.className = 'chart-trend-pill';
       }
-    }
-
-    if (chartEmptyHint) {
-      chartEmptyHint.classList.toggle('hidden', series.length >= 2);
     }
 
     // Geometria do gráfico estilo Nubank
@@ -1170,7 +1169,7 @@
     isUpdatingFromParser = true;
     const clampedStart = Math.min(entry.selStart ?? parsed.text.length, parsed.text.length);
     const clampedEnd = Math.min(entry.selEnd ?? clampedStart, parsed.text.length);
-    if (editor) editor.focus();
+    if (editor) editor.focus({ preventScroll: true });
     setEditorState(parsed.text, clampedStart, clampedEnd, true);
     isUpdatingFromParser = false;
 
@@ -1204,11 +1203,173 @@
     applyHistoryEntry(hist.entries[hist.index]);
   }
 
-  // --- Manipulação do Editor (Teclado e Comandos) ---
+  // --- Manipulação do Editor (Teclado, Verde e Comandos) ---
+
+  function getGreenSpansIntersectingSelection() {
+    if (!editor || currentView !== 'editor' || document.activeElement !== editor) return [];
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return [];
+    const range = sel.getRangeAt(0);
+    if (!editor.contains(range.commonAncestorContainer)) return [];
+
+    const matched = [];
+    editor.querySelectorAll('.capri-green').forEach((span) => {
+      if (!(span.textContent || '').trim()) return;
+      try {
+        if (range.collapsed) {
+          if (span.contains(range.startContainer)) matched.push(span);
+        } else if (range.intersectsNode(span)) {
+          matched.push(span);
+        }
+      } catch (err) {}
+    });
+    return matched;
+  }
+
+  function updateRemoveGreenPillVisibility() {
+    if (!btnRemoveGreen) return;
+    const hasGreen = getGreenSpansIntersectingSelection().length > 0;
+    btnRemoveGreen.classList.toggle('hidden', !hasGreen);
+  }
+
+  function removeGreenAtSelection() {
+    if (!editor || currentView !== 'editor') return;
+    if (document.activeElement !== editor) {
+      editor.focus({ preventScroll: true });
+    }
+    const { text, selStart, selEnd } = getEditorState();
+    const isCollapsed = selStart === selEnd;
+
+    GREEN_SYNTAX_RE.lastIndex = 0;
+    let out = '';
+    let lastIdx = 0;
+    let newStart = selStart;
+    let newEnd = selEnd;
+    let deltaBeforeStart = 0;
+    let deltaBeforeEnd = 0;
+    let removedAny = false;
+    let m;
+
+    while ((m = GREEN_SYNTAX_RE.exec(text)) !== null) {
+      const mStart = m.index;
+      const fullMatch = m[0];
+      const mEnd = mStart + fullMatch.length;
+      const inner = m[1];
+      const innerRelStart = fullMatch.indexOf(inner);
+      const innerAbsStart = mStart + innerRelStart;
+      const innerAbsEnd = innerAbsStart + inner.length;
+
+      const overlaps = isCollapsed
+        ? (selStart >= mStart && selStart < mEnd)
+        : (mStart < selEnd && mEnd > selStart);
+
+      if (overlaps) {
+        out += text.slice(lastIdx, mStart) + inner;
+        lastIdx = mEnd;
+        removedAny = true;
+
+        const prefixLen = innerAbsStart - mStart;
+        const suffixLen = mEnd - innerAbsEnd;
+        if (selStart >= mEnd) {
+          deltaBeforeStart -= (prefixLen + suffixLen);
+        } else if (selStart >= innerAbsEnd) {
+          deltaBeforeStart -= prefixLen + (selStart - innerAbsEnd);
+        } else if (selStart >= innerAbsStart) {
+          deltaBeforeStart -= prefixLen;
+        } else if (selStart > mStart) {
+          deltaBeforeStart -= (selStart - mStart);
+        }
+
+        if (selEnd >= mEnd) {
+          deltaBeforeEnd -= (prefixLen + suffixLen);
+        } else if (selEnd >= innerAbsEnd) {
+          deltaBeforeEnd -= prefixLen + (selEnd - innerAbsEnd);
+        } else if (selEnd >= innerAbsStart) {
+          deltaBeforeEnd -= prefixLen;
+        } else if (selEnd > mStart) {
+          deltaBeforeEnd -= (selEnd - mStart);
+        }
+      }
+    }
+
+    if (!removedAny) {
+      updateRemoveGreenPillVisibility();
+      return;
+    }
+
+    out += text.slice(lastIdx);
+    newStart = Math.max(0, Math.min(out.length, selStart + deltaBeforeStart));
+    newEnd = Math.max(newStart, Math.min(out.length, selEnd + deltaBeforeEnd));
+
+    const parsed = processDocument(out, newStart, newEnd);
+    isUpdatingFromParser = true;
+    setEditorState(parsed.text, parsed.selStart, parsed.selEnd, true);
+    isUpdatingFromParser = false;
+
+    recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, true);
+    updateUI(parsed);
+    saveCurrentNoteDebounced();
+    updateRemoveGreenPillVisibility();
+  }
+
+  function sanitizeGreenSpansBeforeParse() {
+    if (!editor) return false;
+    let mutated = false;
+
+    const greenSpans = Array.from(editor.querySelectorAll('.capri-green'));
+    for (const span of greenSpans) {
+      const txt = span.textContent || '';
+      // Se o usuário digitou /v/ dentro de um trecho já verde, remove o destaque verde
+      if (/\/v\//i.test(txt)) {
+        const cleanText = txt.replace(/\/v\//gi, '');
+        const tn = document.createTextNode(cleanText);
+        const sel = window.getSelection();
+        const hadCaret = sel && sel.rangeCount > 0 && span.contains(sel.anchorNode);
+        span.replaceWith(tn);
+        if (hadCaret && sel) {
+          try {
+            const r = document.createRange();
+            r.setStart(tn, cleanText.length);
+            r.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(r);
+          } catch (err) {}
+        }
+        mutated = true;
+        continue;
+      }
+
+      // Se o teclado mobile quebrou linha dentro do span verde (<br>/<div>/<p>), move tudo após a quebra para fora do verde
+      const breakEl = span.querySelector('br, div, p');
+      if (breakEl && span.parentNode) {
+        const afterFrag = document.createDocumentFragment();
+        let moveRest = false;
+        const children = Array.from(span.childNodes);
+        for (const ch of children) {
+          if (ch === breakEl || (ch.contains && ch.contains(breakEl))) {
+            moveRest = true;
+          }
+          if (moveRest) {
+            afterFrag.appendChild(ch);
+          }
+        }
+        if (afterFrag.childNodes.length > 0) {
+          span.parentNode.insertBefore(afterFrag, span.nextSibling);
+          mutated = true;
+        }
+      }
+    }
+
+    if (mutated) {
+      editor.normalize();
+    }
+    return mutated;
+  }
 
   function handleEditorInput(forceHistoryStep = false) {
     if (isUpdatingFromParser) return;
 
+    const sanitizedGreen = sanitizeGreenSpansBeforeParse();
     const state = getEditorState();
     const raw = state.text;
     const selStart = state.selStart;
@@ -1218,6 +1379,7 @@
 
     const parsed = processDocument(raw, selStart, selEnd);
     const needsDomSync =
+      sanitizedGreen ||
       parsed.text !== raw ||
       hasUnconvertedGreenSyntax(editor, raw) ||
       hasStrayBlockTags(editor);
@@ -1232,10 +1394,48 @@
     recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, forceStep);
     updateUI(parsed);
     saveCurrentNoteDebounced();
+    updateRemoveGreenPillVisibility();
   }
 
   function handleEnterShortcut() {
     const { text, selStart: start, selEnd: end } = getEditorState();
+
+    // Se o cursor está em texto destacado em verde (/v/ ... /v/), nunca herda o verde na nova linha
+    if (start === end) {
+      GREEN_SYNTAX_RE.lastIndex = 0;
+      let gm;
+      while ((gm = GREEN_SYNTAX_RE.exec(text)) !== null) {
+        const mStart = gm.index;
+        const fullMatch = gm[0];
+        const mEnd = mStart + fullMatch.length;
+        const inner = gm[1];
+        const innerStart = mStart + fullMatch.indexOf(inner);
+        const innerEnd = innerStart + inner.length;
+
+        if (start >= mStart && start <= mEnd) {
+          const lineStartTmp = text.lastIndexOf('\n', start - 1) + 1;
+          const lineEndTmp = text.indexOf('\n', start);
+          const curLineRaw = text.slice(lineStartTmp, lineEndTmp === -1 ? text.length : lineEndTmp);
+          const curPlain = stripGreenMarkers(curLineRaw).trimStart();
+          const sep = (curPlain.startsWith('•') || curPlain.startsWith('->')) ? '\n• ' : '\n';
+
+          if (start >= innerEnd) {
+            replaceTextRange(mEnd, mEnd, sep, mEnd + sep.length);
+            handleEditorInput(true);
+            return true;
+          }
+          if (start > innerStart && start < innerEnd) {
+            const tailText = text.slice(start, innerEnd).replace(/^\s+/, '');
+            const replacement = ` /v/${sep}${tailText}`;
+            replaceTextRange(start, mEnd, replacement, start + 4 + sep.length);
+            handleEditorInput(true);
+            return true;
+          }
+          break;
+        }
+      }
+    }
+
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
     let lineEnd = text.indexOf('\n', start);
     if (lineEnd === -1) lineEnd = text.length;
@@ -2703,8 +2903,9 @@
       if (mobileDockEditMode) mobileDockEditMode.classList.add('hidden');
       if (mobileDockBalancoMode) mobileDockBalancoMode.classList.remove('hidden');
       if (btnToggleView) btnToggleView.title = 'Abrir Balanço do Mês';
-      editor.focus();
+      editor.focus({ preventScroll: true });
     }
+    updateRemoveGreenPillVisibility();
     updateHistoryButtons();
   }
 
@@ -2749,9 +2950,46 @@
     safeOn(editor, 'input', handleEditorInput);
     safeOn(editor, 'keydown', handleEditorKeyDown);
     safeOn(editor, 'paste', handleEditorPaste);
+    safeOn(editor, 'focus', updateRemoveGreenPillVisibility);
+    safeOn(editor, 'blur', () => {
+      setTimeout(updateRemoveGreenPillVisibility, 80);
+    });
+    document.addEventListener('selectionchange', updateRemoveGreenPillVisibility);
+
+    if (btnRemoveGreen) {
+      let lastTouchRemoveAt = 0;
+      btnRemoveGreen.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+      }, { passive: false });
+      btnRemoveGreen.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        lastTouchRemoveAt = Date.now();
+        removeGreenAtSelection();
+      }, { passive: false });
+      btnRemoveGreen.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+      });
+      btnRemoveGreen.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (Date.now() - lastTouchRemoveAt < 500) return;
+        removeGreenAtSelection();
+      });
+    }
+
     safeOn(editorWrapper, 'click', (e) => {
-      if (e.target === editorWrapper || e.target === (editor ? editor.parentElement : null)) {
-        editor.focus();
+      if (!editor) return;
+      if (e.target === editorWrapper || e.target === editor.parentElement) {
+        const prevTop = editorWrapper.scrollTop;
+        editor.focus({ preventScroll: true });
+        const sel = window.getSelection();
+        if (sel && !editor.contains(sel.anchorNode)) {
+          const r = document.createRange();
+          r.selectNodeContents(editor);
+          r.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(r);
+        }
+        editorWrapper.scrollTop = prevTop;
       }
     });
     safeOn(btnUndo, 'click', undoEditorAction);
