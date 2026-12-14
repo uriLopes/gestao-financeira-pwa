@@ -28,9 +28,14 @@
   let suppressNoteClickUntil = 0;
 
   // --- Elementos do DOM ---
+  const appContainer = document.getElementById('app');
   const editorWrapper = document.getElementById('editorWrapper');
   const noteTitleInput = document.getElementById('noteTitleInput');
   const editor = document.getElementById('editor');
+
+  function isDesktopWorkspace() {
+    return window.innerWidth >= 1024;
+  }
 
   // Visões
   const editorView = document.getElementById('editorView');
@@ -1186,7 +1191,7 @@
   }
 
   function undoEditorAction() {
-    if (currentView !== 'editor') return;
+    if (currentView !== 'editor' && !isDesktopWorkspace()) return;
     const hist = getNoteHistory(currentNoteId, getEditorText());
     if (!hist || hist.index <= 0) return;
     hist.index -= 1;
@@ -1195,7 +1200,7 @@
   }
 
   function redoEditorAction() {
-    if (currentView !== 'editor') return;
+    if (currentView !== 'editor' && !isDesktopWorkspace()) return;
     const hist = getNoteHistory(currentNoteId, getEditorText());
     if (!hist || hist.index >= hist.entries.length - 1) return;
     hist.index += 1;
@@ -1206,7 +1211,7 @@
   // --- Manipulação do Editor (Teclado, Verde e Comandos) ---
 
   function getGreenSpansIntersectingSelection() {
-    if (!editor || currentView !== 'editor' || document.activeElement !== editor) return [];
+    if (!editor || (currentView !== 'editor' && !isDesktopWorkspace()) || document.activeElement !== editor) return [];
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return [];
     const range = sel.getRangeAt(0);
@@ -1233,7 +1238,7 @@
   }
 
   function removeGreenAtSelection() {
-    if (!editor || currentView !== 'editor') return;
+    if (!editor || (currentView !== 'editor' && !isDesktopWorkspace())) return;
     if (document.activeElement !== editor) {
       editor.focus({ preventScroll: true });
     }
@@ -2878,16 +2883,45 @@
 
   // --- Alternância de Visão (Editor vs Cards) ---
 
+  function syncDesktopTopbarToggle() {
+    if (!btnToggleView) return;
+    if (isDesktopWorkspace()) {
+      const panelOpen = !appContainer || !appContainer.classList.contains('desktop-balance-collapsed');
+      if (toggleViewSaldoMode) toggleViewSaldoMode.classList.remove('hidden');
+      if (toggleViewEditMode) toggleViewEditMode.classList.add('hidden');
+      btnToggleView.classList.toggle('is-panel-active', panelOpen);
+      btnToggleView.title = panelOpen ? 'Ocultar painel de Saldo' : 'Mostrar painel de Saldo';
+    } else {
+      btnToggleView.classList.remove('is-panel-active');
+      const showingCards = currentView === 'cards';
+      if (toggleViewSaldoMode) toggleViewSaldoMode.classList.toggle('hidden', showingCards);
+      if (toggleViewEditMode) toggleViewEditMode.classList.toggle('hidden', !showingCards);
+      btnToggleView.title = showingCards ? 'Voltar para o Editor' : 'Abrir Balanço do Mês';
+    }
+  }
+
   function toggleView() {
+    if (isDesktopWorkspace() && appContainer) {
+      const collapsed = appContainer.classList.toggle('desktop-balance-collapsed');
+      if (!collapsed) {
+        const parsed = processDocument(getEditorText(), 0, 0);
+        updateCardsView(parsed);
+        if (currentDashboardTab === 'chart') {
+          renderMonthlyChart();
+        }
+      }
+      syncDesktopTopbarToggle();
+      updateRemoveGreenPillVisibility();
+      updateHistoryButtons();
+      return;
+    }
+
     if (currentView === 'editor') {
       currentView = 'cards';
       editorView.classList.remove('active');
       cardsView.classList.add('active');
-      if (toggleViewSaldoMode) toggleViewSaldoMode.classList.add('hidden');
-      if (toggleViewEditMode) toggleViewEditMode.classList.remove('hidden');
       if (mobileDockBalancoMode) mobileDockBalancoMode.classList.add('hidden');
       if (mobileDockEditMode) mobileDockEditMode.classList.remove('hidden');
-      if (btnToggleView) btnToggleView.title = 'Voltar para o Editor';
       // Processa e atualiza cards
       const parsed = processDocument(getEditorText(), 0, 0);
       updateCardsView(parsed);
@@ -2898,13 +2932,11 @@
       currentView = 'editor';
       cardsView.classList.remove('active');
       editorView.classList.add('active');
-      if (toggleViewEditMode) toggleViewEditMode.classList.add('hidden');
-      if (toggleViewSaldoMode) toggleViewSaldoMode.classList.remove('hidden');
       if (mobileDockEditMode) mobileDockEditMode.classList.add('hidden');
       if (mobileDockBalancoMode) mobileDockBalancoMode.classList.remove('hidden');
-      if (btnToggleView) btnToggleView.title = 'Abrir Balanço do Mês';
       editor.focus({ preventScroll: true });
     }
+    syncDesktopTopbarToggle();
     updateRemoveGreenPillVisibility();
     updateHistoryButtons();
   }
@@ -2935,7 +2967,7 @@
           noteTitleInput.value = (getActiveNote() || {}).title || '';
           noteTitleInput.blur();
         }
-        if (currentView === 'editor' && editor) editor.focus();
+        if ((currentView === 'editor' || isDesktopWorkspace()) && editor) editor.focus({ preventScroll: true });
       }
     });
     safeOn(noteTitleInput, 'blur', () => {
@@ -3000,6 +3032,7 @@
     // Alternar Visão no Header e no Dock Mobile
     safeOn(btnToggleView, 'click', toggleView);
     safeOn(btnToggleViewMobile, 'click', toggleView);
+    window.addEventListener('resize', syncDesktopTopbarToggle);
 
     // Sub-abas do Saldo (Balanço | Gráfico Mensal)
     dashboardTabButtons.forEach((btn) => {
@@ -3392,6 +3425,7 @@
 
     // Ativa a nota atual
     switchNote(currentNoteId);
+    syncDesktopTopbarToggle();
 
     // Garante que a tela de loading não fique travada mesmo se IndexedDB demorar
     const maxSplashTimer = setTimeout(hideLoadingScreen, 1600);

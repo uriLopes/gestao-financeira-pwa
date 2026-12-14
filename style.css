@@ -2626,3 +2626,137 @@ html[data-theme="light"] .folder-pill-badge.pending {
     gap: 7px;
   }
 }
+
+/* --- Workspace 3 Colunas Exclusivo para Desktop / PC (>= 1024px) --- */
+@media (min-width: 1024px) {
+  .app-container {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+  }
+
+  .drawer-overlay,
+  #btnMenu,
+  #btnCloseDrawer {
+    display: none !important;
+  }
+
+  .drawer {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: static;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    transform: none !important;
+    transition: none;
+    z-index: 10;
+    border-right: 1px solid var(--border-subtle);
+  }
+
+  .drawer-header {
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .top-bar {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .header-folder-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-label);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .note-title {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .main-content {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    min-height: 0;
+  }
+
+  .app-container.desktop-balance-collapsed .main-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #editorView {
+    display: flex !important;
+    flex-direction: column;
+    position: relative;
+    height: 100%;
+    min-height: 0;
+  }
+
+  #cardsView {
+    display: flex !important;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    border-left: 1px solid var(--border-subtle);
+    background-color: var(--bg-oled);
+    background-image: var(--png-bg-canvas);
+    background-repeat: repeat;
+  }
+
+  .app-container.desktop-balance-collapsed #cardsView {
+    display: none !important;
+  }
+
+  #cardsView .cards-container {
+    max-width: none;
+    margin: 0;
+    padding: 18px 18px 28px;
+  }
+
+  .editor-textarea {
+    padding: 30px 32px 42vh;
+  }
+
+  .remove-green-pill {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .view-toggle-pill.is-panel-active {
+    border-color: var(--border-active);
+  }
+}
+
+@media (min-width: 1280px) {
+  .app-container {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .main-content {
+    grid-template-columns: minmax(0, 1fr) 410px;
+  }
+}
+
+@media (min-width: 1520px) {
+  .main-content {
+    grid-template-columns: minmax(0, 1fr) 440px;
+  }
+}
