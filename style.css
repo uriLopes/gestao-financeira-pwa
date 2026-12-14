@@ -36,6 +36,7 @@
   --accent-emerald: #34D399;
   --accent-rose: #F87171;
   --accent-rose-bg: rgba(248, 113, 113, 0.12);
+  --ring-focus: 0 0 0 3px rgba(56, 189, 248, 0.25);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -1672,6 +1673,12 @@ html[data-theme="light"] .modal-btn.primary {
 .settings-row-btn:active {
   background-color: var(--bg-surface-hover);
   background-image: var(--png-bg-elevated-hover) !important;
+}
+
+.settings-row-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: var(--ring-focus);
 }
 
 .settings-row-icon {

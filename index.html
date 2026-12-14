@@ -36,7 +36,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=41.0">
+  <link rel="stylesheet" href="style.css?v=42.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -307,7 +307,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v55</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v56</div>
         </div>
       </div>
     </aside>
@@ -482,7 +482,7 @@
     </div>
 
     <!-- Modal: Configurações e Aparência -->
-    <div id="modalSettings" class="modal-overlay hidden">
+    <div id="modalSettings" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
       <div class="modal-card profile-modal-card">
         <div class="profile-modal-header">
           <div class="profile-modal-avatar settings-modal-icon-box">
@@ -507,7 +507,7 @@
             </svg>
           </div>
           <div class="profile-modal-intro">
-            <h3 class="modal-title" style="margin-bottom: 2px;">Configurações</h3>
+            <h3 id="settingsModalTitle" class="modal-title" style="margin-bottom: 2px;">Configurações</h3>
             <span class="profile-email-tag">Aparência do aplicativo</span>
           </div>
         </div>
@@ -517,15 +517,7 @@
           <button type="button" id="btnToggleThemeRow" class="settings-row-btn" role="switch" aria-checked="false" aria-label="Alternar Modo Claro">
             <span class="settings-row-icon" id="themePreviewIcon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4"></circle>
-                <path d="M12 2v2"></path>
-                <path d="M12 20v2"></path>
-                <path d="m4.93 4.93 1.41 1.41"></path>
-                <path d="m17.66 17.66 1.41 1.41"></path>
-                <path d="M2 12h2"></path>
-                <path d="M20 12h2"></path>
-                <path d="m6.34 17.66-1.41 1.41"></path>
-                <path d="m19.07 4.93-1.41 1.41"></path>
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
             </span>
             <span class="settings-row-text">
@@ -539,7 +531,7 @@
         </div>
 
         <div class="profile-modal-actions-row">
-          <button id="btnCloseSettingsModal" class="modal-btn ghost">Fechar</button>
+          <button type="button" id="btnCloseSettingsModal" class="modal-btn ghost">Fechar</button>
         </div>
       </div>
     </div>
@@ -579,6 +571,6 @@
 
   </div>
 
-  <script src="app.js?v=41.0"></script>
+  <script src="app.js?v=42.0"></script>
 </body>
 </html>
