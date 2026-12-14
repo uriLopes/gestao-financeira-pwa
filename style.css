@@ -38,6 +38,12 @@
   --accent-rose-bg: rgba(248, 113, 113, 0.12);
   --ring-focus: 0 0 0 3px rgba(56, 189, 248, 0.25);
 
+  --scrollbar-thumb: rgba(255, 255, 255, 0.08);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.18);
+
+  --desktop-left-width: 296px;
+  --desktop-right-width: 400px;
+
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -95,6 +101,8 @@ html[data-theme="dim"] {
   --accent-rose: #F23F43;
   --accent-rose-bg: rgba(242, 63, 67, 0.14);
   --ring-focus: 0 0 0 3px rgba(88, 101, 242, 0.35);
+  --scrollbar-thumb: rgba(242, 243, 245, 0.10);
+  --scrollbar-thumb-hover: rgba(242, 243, 245, 0.22);
 }
 
 html[data-theme="dim"] body {
@@ -143,6 +151,8 @@ html[data-theme="light"] {
   --accent-rose: #DC2626;
   --accent-rose-bg: #FEF2F2;
   --ring-focus: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  --scrollbar-thumb: rgba(17, 24, 39, 0.10);
+  --scrollbar-thumb-hover: rgba(17, 24, 39, 0.22);
 }
 
 html[data-theme="light"] body {
@@ -156,6 +166,50 @@ html[data-theme="light"] body {
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Barras de rolagem finas, transparentes e sem botões de seta */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+.desktop-col-resizer {
+  display: none;
+}
+
+body.is-col-resizing,
+body.is-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 button, input, select {
@@ -2631,7 +2685,7 @@ html[data-theme="light"] .folder-pill-badge.pending {
 @media (min-width: 1024px) {
   .app-container {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: clamp(220px, var(--desktop-left-width), 460px) minmax(0, 1fr);
     grid-template-rows: var(--topbar-height) minmax(0, 1fr);
   }
 
@@ -2644,7 +2698,7 @@ html[data-theme="light"] .folder-pill-badge.pending {
   .drawer {
     grid-column: 1;
     grid-row: 1 / -1;
-    position: static;
+    position: relative;
     top: auto;
     left: auto;
     bottom: auto;
@@ -2692,7 +2746,7 @@ html[data-theme="light"] .folder-pill-badge.pending {
     grid-column: 2;
     grid-row: 2;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 370px;
+    grid-template-columns: minmax(320px, 1fr) clamp(290px, var(--desktop-right-width), 620px);
     min-height: 0;
   }
 
@@ -2711,6 +2765,7 @@ html[data-theme="light"] .folder-pill-badge.pending {
   #cardsView {
     display: flex !important;
     flex-direction: column;
+    position: relative;
     height: 100%;
     min-height: 0;
     border-left: 1px solid var(--border-subtle);
@@ -2743,20 +2798,53 @@ html[data-theme="light"] .folder-pill-badge.pending {
   .view-toggle-pill.is-panel-active {
     border-color: var(--border-active);
   }
-}
 
-@media (min-width: 1280px) {
-  .app-container {
-    grid-template-columns: 300px minmax(0, 1fr);
+  .desktop-col-resizer {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    z-index: 25;
+    cursor: col-resize;
+    background: transparent;
+    touch-action: none;
+    outline: none;
   }
 
-  .main-content {
-    grid-template-columns: minmax(0, 1fr) 410px;
+  .desktop-col-resizer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--accent-emerald);
+    opacity: 0;
+    transition: opacity 0.14s ease;
   }
-}
 
-@media (min-width: 1520px) {
-  .main-content {
-    grid-template-columns: minmax(0, 1fr) 440px;
+  .desktop-col-resizer-left {
+    right: 0;
+  }
+
+  .desktop-col-resizer-left::after {
+    right: 0;
+  }
+
+  .desktop-col-resizer-right {
+    left: 0;
+  }
+
+  .desktop-col-resizer-right::after {
+    left: 0;
+  }
+
+  .desktop-col-resizer:hover::after,
+  .desktop-col-resizer:focus-visible::after {
+    opacity: 0.65;
+  }
+
+  .desktop-col-resizer.is-resizing::after {
+    opacity: 1;
   }
 }

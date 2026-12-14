@@ -9,6 +9,7 @@
   const ACTIVE_NOTE_KEY = 'financas_active_note_id';
   const THEME_STORAGE_KEY = 'capri_theme_v1';
   const NOTE_ORDER_KEY = 'capri_note_order_v1';
+  const DESKTOP_COLS_STORAGE_KEY = 'capri_desktop_cols_v1';
 
   // Template inicial vazio caso o usuário abra pela primeira vez
   const DEFAULT_INITIAL_NOTE = {
@@ -2883,6 +2884,172 @@
 
   // --- Alternância de Visão (Editor vs Cards) ---
 
+  // --- Redimensionamento de Colunas no Desktop (>= 1024px) ---
+  const DESKTOP_COL_LIMITS = {
+    defaultLeft: 296,
+    defaultRight: 400,
+    minLeft: 220,
+    maxLeft: 460,
+    minRight: 290,
+    maxRight: 620,
+    minCenter: 320
+  };
+  let desktopCols = {
+    left: DESKTOP_COL_LIMITS.defaultLeft,
+    right: DESKTOP_COL_LIMITS.defaultRight
+  };
+
+  function getActiveDesktopRightWidth() {
+    if (appContainer && appContainer.classList.contains('desktop-balance-collapsed')) {
+      return 0;
+    }
+    return desktopCols.right;
+  }
+
+  function clampDesktopColWidths(leftVal, rightVal, priority = 'both') {
+    const L = DESKTOP_COL_LIMITS;
+    let left = Math.max(L.minLeft, Math.min(L.maxLeft, Number(leftVal) || L.defaultLeft));
+    let right = Math.max(L.minRight, Math.min(L.maxRight, Number(rightVal) || L.defaultRight));
+
+    if (isDesktopWorkspace()) {
+      const vw = window.innerWidth;
+      const rightActive = !(appContainer && appContainer.classList.contains('desktop-balance-collapsed'));
+      if (rightActive) {
+        if (priority === 'left') {
+          left = Math.min(left, Math.max(L.minLeft, vw - right - L.minCenter));
+        } else if (priority === 'right') {
+          right = Math.min(right, Math.max(L.minRight, vw - left - L.minCenter));
+        } else {
+          const maxCombined = Math.max(L.minLeft + L.minRight, vw - L.minCenter);
+          if (left + right > maxCombined) {
+            const overflow = (left + right) - maxCombined;
+            const rightCut = Math.min(overflow, Math.max(0, right - L.minRight));
+            right -= rightCut;
+            const leftCut = Math.min(overflow - rightCut, Math.max(0, left - L.minLeft));
+            left -= leftCut;
+          }
+        }
+      } else {
+        left = Math.min(left, Math.max(L.minLeft, vw - L.minCenter));
+      }
+    }
+
+    return {
+      left: Math.round(left),
+      right: Math.round(right)
+    };
+  }
+
+  function applyDesktopColWidths(leftVal, rightVal, { save = false, priority = 'both' } = {}) {
+    const clamped = clampDesktopColWidths(leftVal, rightVal, priority);
+    desktopCols = clamped;
+    document.documentElement.style.setProperty('--desktop-left-width', `${clamped.left}px`);
+    document.documentElement.style.setProperty('--desktop-right-width', `${clamped.right}px`);
+    if (save) {
+      try {
+        localStorage.setItem(DESKTOP_COLS_STORAGE_KEY, JSON.stringify(clamped));
+      } catch (e) {}
+    }
+  }
+
+  function loadDesktopColWidths() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(DESKTOP_COLS_STORAGE_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (e) {}
+    if (saved && typeof saved === 'object') {
+      applyDesktopColWidths(saved.left, saved.right, { save: false });
+    } else {
+      applyDesktopColWidths(DESKTOP_COL_LIMITS.defaultLeft, DESKTOP_COL_LIMITS.defaultRight, { save: false });
+    }
+  }
+
+  function setupDesktopColumnResizers() {
+    const resizerLeft = document.getElementById('resizerLeft');
+    const resizerRight = document.getElementById('resizerRight');
+    const handles = [
+      { el: resizerLeft, side: 'left' },
+      { el: resizerRight, side: 'right' }
+    ];
+
+    let activeDrag = null;
+
+    handles.forEach(({ el, side }) => {
+      if (!el) return;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (!isDesktopWorkspace() || e.button !== 0) return;
+        e.preventDefault();
+        activeDrag = {
+          side,
+          el,
+          startX: e.clientX,
+          startLeft: desktopCols.left,
+          startRight: desktopCols.right
+        };
+        document.body.classList.add('is-col-resizing');
+        el.classList.add('is-resizing');
+        if (el.setPointerCapture) {
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch (err) {}
+        }
+      });
+
+      el.addEventListener('dblclick', () => {
+        if (!isDesktopWorkspace()) return;
+        if (side === 'left') {
+          applyDesktopColWidths(DESKTOP_COL_LIMITS.defaultLeft, desktopCols.right, { save: true, priority: 'left' });
+        } else {
+          applyDesktopColWidths(desktopCols.left, DESKTOP_COL_LIMITS.defaultRight, { save: true, priority: 'right' });
+        }
+      });
+
+      el.addEventListener('keydown', (e) => {
+        if (!isDesktopWorkspace()) return;
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const step = e.key === 'ArrowRight' ? 16 : -16;
+        if (side === 'left') {
+          applyDesktopColWidths(desktopCols.left + step, desktopCols.right, { save: true, priority: 'left' });
+        } else {
+          applyDesktopColWidths(desktopCols.left, desktopCols.right - step, { save: true, priority: 'right' });
+        }
+      });
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!activeDrag) return;
+      const dx = e.clientX - activeDrag.startX;
+      if (activeDrag.side === 'left') {
+        const rightReserve = getActiveDesktopRightWidth();
+        const nextLeft = Math.min(
+          activeDrag.startLeft + dx,
+          Math.max(DESKTOP_COL_LIMITS.minLeft, window.innerWidth - rightReserve - DESKTOP_COL_LIMITS.minCenter)
+        );
+        applyDesktopColWidths(nextLeft, desktopCols.right, { save: false, priority: 'left' });
+      } else {
+        const nextRight = Math.min(
+          activeDrag.startRight - dx,
+          Math.max(DESKTOP_COL_LIMITS.minRight, window.innerWidth - desktopCols.left - DESKTOP_COL_LIMITS.minCenter)
+        );
+        applyDesktopColWidths(desktopCols.left, nextRight, { save: false, priority: 'right' });
+      }
+    });
+
+    const endResize = () => {
+      if (!activeDrag) return;
+      activeDrag.el.classList.remove('is-resizing');
+      document.body.classList.remove('is-col-resizing');
+      activeDrag = null;
+      applyDesktopColWidths(desktopCols.left, desktopCols.right, { save: true });
+    };
+
+    window.addEventListener('pointerup', endResize);
+    window.addEventListener('pointercancel', endResize);
+  }
+
   function syncDesktopTopbarToggle() {
     if (!btnToggleView) return;
     if (isDesktopWorkspace()) {
@@ -3032,7 +3199,13 @@
     // Alternar Visão no Header e no Dock Mobile
     safeOn(btnToggleView, 'click', toggleView);
     safeOn(btnToggleViewMobile, 'click', toggleView);
-    window.addEventListener('resize', syncDesktopTopbarToggle);
+    setupDesktopColumnResizers();
+    window.addEventListener('resize', () => {
+      syncDesktopTopbarToggle();
+      if (isDesktopWorkspace()) {
+        applyDesktopColWidths(desktopCols.left, desktopCols.right, { save: false });
+      }
+    });
 
     // Sub-abas do Saldo (Balanço | Gráfico Mensal)
     dashboardTabButtons.forEach((btn) => {
@@ -3419,6 +3592,7 @@
   function init() {
     const bootStart = Date.now();
     applyTheme(getSavedTheme(), { save: false });
+    loadDesktopColWidths();
     loadNotesFromStorage();
     setupEvents();
     registerServiceWorker();
