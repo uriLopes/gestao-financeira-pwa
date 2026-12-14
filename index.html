@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=47.0">
+  <link rel="stylesheet" href="style.css?v=48.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -195,39 +195,91 @@
         </div>
       </section>
 
-      <!-- Visão 2: Dashboard Visual em Cards -->
+      <!-- Visão 2: Dashboard Visual em Cards e Gráfico Mensal -->
       <section id="cardsView" class="view-section">
         <div class="cards-container">
-          <!-- Visão Geral de Balanço -->
-          <div class="summary-hero-card">
-            <div class="hero-header">
-              <span class="hero-label">Balanço do Mês</span>
+          <div class="dashboard-tabs-bar" role="tablist" aria-label="Visões de Saldo">
+            <button type="button" class="dashboard-tab-btn is-active" data-dashboard-tab="balance" role="tab" aria-selected="true" aria-controls="dashboardTabBalance">Balanço</button>
+            <button type="button" class="dashboard-tab-btn" data-dashboard-tab="chart" role="tab" aria-selected="false" aria-controls="dashboardTabChart">Gráfico</button>
+          </div>
+
+          <!-- Sub-aba 1: Balanço do Mês -->
+          <div id="dashboardTabBalance" class="dashboard-tab-panel" role="tabpanel">
+            <!-- Visão Geral de Balanço -->
+            <div class="summary-hero-card">
+              <div class="hero-header">
+                <span class="hero-label">Balanço do Mês</span>
+              </div>
+              <div id="heroBalanceValue" class="hero-value positive">R$ 0,00</div>
+              <div class="hero-grid">
+                <div class="hero-metric">
+                  <span class="metric-label">Recebido</span>
+                  <span id="heroIncome" class="metric-value income">R$ 0,00</span>
+                </div>
+                <div class="hero-metric">
+                  <span class="metric-label">Despesas</span>
+                  <span id="heroExpense" class="metric-value expense">R$ 0,00</span>
+                </div>
+              </div>
+              <div id="heroRatioWrap" class="hero-ratio-wrap hidden">
+                <div class="hero-ratio-track">
+                  <div id="heroRatioFill" class="hero-ratio-fill" style="width: 0%;"></div>
+                </div>
+                <div class="hero-ratio-labels">
+                  <span id="heroRatioSpentText" class="ratio-spent">0% gasto</span>
+                  <span id="heroRatioFreeText" class="ratio-free">100% livre</span>
+                </div>
+              </div>
             </div>
-            <div id="heroBalanceValue" class="hero-value positive">R$ 0,00</div>
-            <div class="hero-grid">
-              <div class="hero-metric">
-                <span class="metric-label">Recebido</span>
-                <span id="heroIncome" class="metric-value income">R$ 0,00</span>
-              </div>
-              <div class="hero-metric">
-                <span class="metric-label">Despesas</span>
-                <span id="heroExpense" class="metric-value expense">R$ 0,00</span>
-              </div>
-            </div>
-            <div id="heroRatioWrap" class="hero-ratio-wrap hidden">
-              <div class="hero-ratio-track">
-                <div id="heroRatioFill" class="hero-ratio-fill" style="width: 0%;"></div>
-              </div>
-              <div class="hero-ratio-labels">
-                <span id="heroRatioSpentText" class="ratio-spent">0% gasto</span>
-                <span id="heroRatioFreeText" class="ratio-free">100% livre</span>
-              </div>
+
+            <!-- Lista de Categorias / Seções em Cards -->
+            <div id="cardsList" class="category-cards-list">
+              <!-- Gerado dinamicamente -->
             </div>
           </div>
 
-          <!-- Lista de Categorias / Seções em Cards -->
-          <div id="cardsList" class="category-cards-list">
-            <!-- Gerado dinamicamente -->
+          <!-- Sub-aba 2: Evolução Mensal (Estilo Nubank) -->
+          <div id="dashboardTabChart" class="dashboard-tab-panel hidden" role="tabpanel">
+            <div class="summary-hero-card">
+              <div class="hero-header">
+                <span id="chartSelectedMonthTitle" class="hero-label">Mês</span>
+                <button type="button" id="btnChartOpenNote" class="text-btn hidden">Abrir nota</button>
+              </div>
+              <div id="chartSelectedBalanceValue" class="hero-value positive">R$ 0,00</div>
+              <div class="hero-grid">
+                <div class="hero-metric">
+                  <span class="metric-label">Recebido</span>
+                  <span id="chartSelectedIncome" class="metric-value income">R$ 0,00</span>
+                </div>
+                <div class="hero-metric">
+                  <span class="metric-label">Despesas</span>
+                  <span id="chartSelectedExpense" class="metric-value expense">R$ 0,00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-hero-card chart-canvas-card">
+              <div class="hero-header" style="margin-bottom: 10px;">
+                <span class="hero-label">Evolução do Saldo</span>
+                <span id="chartTrendPill" class="chart-trend-pill">0 meses</span>
+              </div>
+              <div class="chart-svg-wrap">
+                <svg id="monthlyChartSvg" class="monthly-chart-svg" viewBox="0 0 360 188" role="img" aria-label="Gráfico de evolução do saldo mensal"></svg>
+              </div>
+              <p id="chartEmptyHint" class="chart-empty-hint hidden">
+                Crie notas de outros meses (ex: Jan. 2027) para acompanhar picos e quedas na linha do tempo.
+              </p>
+            </div>
+
+            <div class="category-card">
+              <div class="chart-history-head">
+                <span class="category-title chart-history-title">Histórico por Mês</span>
+                <span id="chartMonthsCount" class="chart-months-count">0</span>
+              </div>
+              <div id="chartMonthsList" class="category-items-list">
+                <!-- Gerado dinamicamente -->
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -302,7 +354,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v61</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v62</div>
         </div>
       </div>
     </aside>
@@ -604,6 +656,6 @@
 
   </div>
 
-  <script src="app.js?v=47.0"></script>
+  <script src="app.js?v=48.0"></script>
 </body>
 </html>

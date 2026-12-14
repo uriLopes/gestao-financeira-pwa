@@ -22,6 +22,8 @@
   let currentNoteId = null;
   let isUpdatingFromParser = false; // Evita loop de eventos no input
   let currentView = 'editor'; // 'editor' | 'cards'
+  let currentDashboardTab = 'balance'; // 'balance' | 'chart'
+  let chartSelectedNoteId = null;
 
   // --- Elementos do DOM ---
   const editor = document.getElementById('editor');
@@ -44,6 +46,21 @@
   const heroRatioFreeText = document.getElementById('heroRatioFreeText');
   const cardsList = document.getElementById('cardsList');
   const collapsedCardSections = new Set();
+
+  // Gráfico Mensal (Estilo Nubank)
+  const dashboardTabButtons = document.querySelectorAll('[data-dashboard-tab]');
+  const dashboardTabBalance = document.getElementById('dashboardTabBalance');
+  const dashboardTabChart = document.getElementById('dashboardTabChart');
+  const chartSelectedMonthTitle = document.getElementById('chartSelectedMonthTitle');
+  const btnChartOpenNote = document.getElementById('btnChartOpenNote');
+  const chartSelectedBalanceValue = document.getElementById('chartSelectedBalanceValue');
+  const chartSelectedIncome = document.getElementById('chartSelectedIncome');
+  const chartSelectedExpense = document.getElementById('chartSelectedExpense');
+  const chartTrendPill = document.getElementById('chartTrendPill');
+  const monthlyChartSvg = document.getElementById('monthlyChartSvg');
+  const chartEmptyHint = document.getElementById('chartEmptyHint');
+  const chartMonthsCount = document.getElementById('chartMonthsCount');
+  const chartMonthsList = document.getElementById('chartMonthsList');
 
   // Drawer
   const btnMenu = document.getElementById('btnMenu');
@@ -604,8 +621,11 @@
       });
     }
 
-    // Atualiza Dashboard em Cards
+    // Atualiza Dashboard em Cards e Gráfico Mensal
     updateCardsView(parsedData);
+    if (currentDashboardTab === 'chart') {
+      renderMonthlyChart();
+    }
   }
 
   function formatBRLPartsHTML(val, forcePlus = false) {
@@ -712,6 +732,335 @@
     }).join('');
 
     cardsList.innerHTML = cardsHTML;
+  }
+
+  // --- Gráfico de Evolução Mensal (Estilo Nubank) ---
+
+  const MONTH_LOOKUP = {
+    jan: 1, janeiro: 1,
+    fev: 2, fevereiro: 2,
+    mar: 3, marco: 3,
+    abr: 4, abril: 4,
+    mai: 5, maio: 5,
+    jun: 6, junho: 6,
+    jul: 7, julho: 7,
+    ago: 8, agosto: 8,
+    set: 9, setembro: 9,
+    out: 10, outubro: 10,
+    nov: 11, novembro: 11,
+    dez: 12, dezembro: 12
+  };
+  const MONTH_SHORT_PT = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+  function parseNoteMonthInfo(title) {
+    const clean = String(title || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (!clean) return null;
+
+    // Formato numérico: MM/YYYY ou YYYY-MM
+    let m = clean.match(/\b(0?[1-9]|1[0-2])\s*[\/-]\s*(20\d{2}|\d{2})\b/);
+    if (m) {
+      const month = Number(m[1]);
+      const yr = m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2]);
+      return {
+        month,
+        year: yr,
+        sortKey: yr * 12 + month,
+        shortLabel: `${MONTH_SHORT_PT[month]}/${String(yr).slice(-2)}`
+      };
+    }
+
+    m = clean.match(/\b(20\d{2})\s*[\/-]\s*(0?[1-9]|1[0-2])\b/);
+    if (m) {
+      const yr = Number(m[1]);
+      const month = Number(m[2]);
+      return {
+        month,
+        year: yr,
+        sortKey: yr * 12 + month,
+        shortLabel: `${MONTH_SHORT_PT[month]}/${String(yr).slice(-2)}`
+      };
+    }
+
+    // Formato textual: Nov. 2026, Dezembro de 2026, Jan/27
+    const tokens = clean.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    let month = 0;
+    for (const tk of tokens) {
+      if (MONTH_LOOKUP[tk]) {
+        month = MONTH_LOOKUP[tk];
+        break;
+      }
+    }
+    if (!month) return null;
+
+    let yr = new Date().getFullYear();
+    const yrMatch = clean.match(/\b(20\d{2})\b/);
+    if (yrMatch) {
+      yr = Number(yrMatch[1]);
+    } else {
+      const shortYr = clean.match(/(?:^|\s|\/)(\d{2})(?:\s|$)/);
+      if (shortYr) yr = 2000 + Number(shortYr[1]);
+    }
+
+    return {
+      month,
+      year: yr,
+      sortKey: yr * 12 + month,
+      shortLabel: `${MONTH_SHORT_PT[month]}/${String(yr).slice(-2)}`
+    };
+  }
+
+  function buildMonthlyChartSeries() {
+    const activeRaw = currentView === 'editor' && editor ? getEditorText() : null;
+    const entries = notes.map((note) => {
+      const content = note.id === currentNoteId && activeRaw !== null ? activeRaw : (note.content || '');
+      const parsed = processDocument(content, 0, 0);
+      const sum = parsed.summary;
+      const hasData = sum.hasRecebido || sum.totalGeral > 0 || parsed.sections.length > 0;
+      const income = sum.hasRecebido ? sum.totalRecebido : 0;
+      const expense = sum.hasRecebido ? sum.totalDespesas : sum.totalGeral;
+      const balance = sum.hasRecebido ? sum.saldoLiquido : (sum.totalGeral > 0 ? -sum.totalGeral : 0);
+      const monthInfo = parseNoteMonthInfo(note.title);
+      return {
+        noteId: note.id,
+        title: note.title,
+        updatedAt: note.updatedAt || 0,
+        monthInfo,
+        hasData,
+        income,
+        expense,
+        balance
+      };
+    });
+
+    const dated = entries
+      .filter((e) => e.monthInfo !== null)
+      .sort((a, b) => (a.monthInfo.sortKey - b.monthInfo.sortKey) || (a.updatedAt - b.updatedAt));
+
+    const series = dated.length > 0
+      ? dated
+      : entries
+          .filter((e) => e.hasData || e.noteId === currentNoteId)
+          .sort((a, b) => a.updatedAt - b.updatedAt);
+
+    return series.map((item, idx) => {
+      const prev = idx > 0 ? series[idx - 1] : null;
+      const delta = prev ? item.balance - prev.balance : null;
+      const fallbackLabel = item.title.length > 7 ? `${item.title.slice(0, 6)}.` : item.title;
+      return {
+        ...item,
+        shortLabel: item.monthInfo ? item.monthInfo.shortLabel : fallbackLabel,
+        delta
+      };
+    });
+  }
+
+  function buildSmoothChartPath(coords) {
+    if (!coords.length) return '';
+    if (coords.length === 1) return `M ${coords[0].x.toFixed(2)} ${coords[0].y.toFixed(2)}`;
+    let d = `M ${coords[0].x.toFixed(2)} ${coords[0].y.toFixed(2)}`;
+    for (let i = 1; i < coords.length; i++) {
+      const p0 = coords[i - 1];
+      const p1 = coords[i];
+      const midX = ((p0.x + p1.x) / 2).toFixed(2);
+      d += ` C ${midX} ${p0.y.toFixed(2)}, ${midX} ${p1.y.toFixed(2)}, ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+    }
+    return d;
+  }
+
+  function renderMonthlyChart() {
+    if (!monthlyChartSvg || !chartMonthsList) return;
+    const series = buildMonthlyChartSeries();
+
+    if (!series.length) {
+      chartSelectedNoteId = null;
+      if (chartSelectedMonthTitle) chartSelectedMonthTitle.textContent = 'Sem meses';
+      if (chartSelectedBalanceValue) {
+        chartSelectedBalanceValue.innerHTML = formatBRLPartsHTML(0);
+        chartSelectedBalanceValue.className = 'hero-value';
+      }
+      if (chartSelectedIncome) chartSelectedIncome.innerHTML = formatBRLPartsHTML(0);
+      if (chartSelectedExpense) chartSelectedExpense.innerHTML = formatBRLPartsHTML(0);
+      if (btnChartOpenNote) btnChartOpenNote.classList.add('hidden');
+      if (chartTrendPill) {
+        chartTrendPill.textContent = '0 meses';
+        chartTrendPill.className = 'chart-trend-pill';
+      }
+      if (chartMonthsCount) chartMonthsCount.textContent = '0';
+      if (chartEmptyHint) chartEmptyHint.classList.remove('hidden');
+      monthlyChartSvg.innerHTML = '';
+      chartMonthsList.innerHTML = '';
+      return;
+    }
+
+    if (!chartSelectedNoteId || !series.some((s) => s.noteId === chartSelectedNoteId)) {
+      const currentInSeries = series.find((s) => s.noteId === currentNoteId);
+      chartSelectedNoteId = currentInSeries ? currentInSeries.noteId : series[series.length - 1].noteId;
+    }
+
+    const selectedIdx = Math.max(0, series.findIndex((s) => s.noteId === chartSelectedNoteId));
+    const selected = series[selectedIdx];
+
+    if (chartSelectedMonthTitle) chartSelectedMonthTitle.textContent = selected.title;
+    if (chartSelectedBalanceValue) {
+      chartSelectedBalanceValue.innerHTML = formatBRLPartsHTML(selected.balance);
+      chartSelectedBalanceValue.className = `hero-value ${selected.balance < 0 ? 'negative' : 'positive'}`;
+    }
+    if (chartSelectedIncome) chartSelectedIncome.innerHTML = formatBRLPartsHTML(selected.income, true);
+    if (chartSelectedExpense) {
+      chartSelectedExpense.innerHTML = selected.expense > 0
+        ? formatBRLPartsHTML(-Math.abs(selected.expense))
+        : formatBRLPartsHTML(0);
+    }
+    if (btnChartOpenNote) {
+      btnChartOpenNote.classList.toggle('hidden', selected.noteId === currentNoteId);
+    }
+
+    if (chartTrendPill) {
+      if (selected.delta !== null) {
+        const deltaPrefix = selected.delta > 0 ? '+' : (selected.delta < 0 ? '-' : '');
+        chartTrendPill.textContent = `${deltaPrefix}R$ ${formatBRL(Math.abs(selected.delta))} vs ant.`;
+        chartTrendPill.className = `chart-trend-pill ${selected.delta > 0 ? 'positive' : (selected.delta < 0 ? 'negative' : '')}`;
+      } else {
+        chartTrendPill.textContent = `${series.length} ${series.length === 1 ? 'mês' : 'meses'}`;
+        chartTrendPill.className = 'chart-trend-pill';
+      }
+    }
+
+    if (chartEmptyHint) {
+      chartEmptyHint.classList.toggle('hidden', series.length >= 2);
+    }
+
+    // Geometria do gráfico estilo Nubank
+    const W = 360;
+    const H = 188;
+    const padL = 22;
+    const padR = 22;
+    const padT = 22;
+    const padB = 30;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const vals = series.map((s) => s.balance);
+    let minV = Math.min(0, ...vals);
+    let maxV = Math.max(0, ...vals);
+    if (minV === maxV) {
+      minV = -100;
+      maxV = 100;
+    } else {
+      const span = maxV - minV;
+      if (maxV > 0) maxV += span * 0.12;
+      if (minV < 0) minV -= span * 0.12;
+    }
+
+    const toY = (v) => padT + ((maxV - v) / (maxV - minV)) * plotH;
+    const yZero = toY(0);
+    const zeroPct = Math.max(0, Math.min(100, ((yZero - padT) / plotH) * 100)).toFixed(2);
+
+    const coords = series.map((s, i) => {
+      const x = series.length === 1
+        ? padL + plotW / 2
+        : padL + (i / (series.length - 1)) * plotW;
+      return {
+        ...s,
+        x,
+        y: toY(s.balance)
+      };
+    });
+
+    const linePath = buildSmoothChartPath(coords);
+    const first = coords[0];
+    const last = coords[coords.length - 1];
+    const areaPath = coords.length > 1
+      ? `${linePath} L ${last.x.toFixed(2)} ${yZero.toFixed(2)} L ${first.x.toFixed(2)} ${yZero.toFixed(2)} Z`
+      : '';
+
+    const hitW = coords.length > 1 ? plotW / coords.length : plotW;
+    const selectedPt = coords[selectedIdx];
+    const showZeroLabel = minV < 0 || maxV > 0;
+    const labelStep = coords.length > 6 ? Math.ceil(coords.length / 5) : 1;
+
+    const pointsMarkup = coords.map((pt, idx) => {
+      const isSel = idx === selectedIdx;
+      const ptColor = pt.balance < 0 ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+      const showLbl = isSel || idx === 0 || idx === coords.length - 1 || idx % labelStep === 0;
+      const hitX = Math.max(0, pt.x - hitW / 2).toFixed(2);
+      return `
+        ${isSel ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="10" fill="${ptColor}" fill-opacity="0.18"/>` : ''}
+        <circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${isSel ? 5.5 : 4}" fill="${ptColor}" stroke="var(--bg-surface)" stroke-width="2"/>
+        ${showLbl ? `<text x="${pt.x.toFixed(2)}" y="${H - 8}" text-anchor="middle" class="chart-axis-label${isSel ? ' is-selected' : ''}">${escapeHTML(pt.shortLabel)}</text>` : ''}
+        <rect x="${hitX}" y="0" width="${hitW.toFixed(2)}" height="${H}" class="chart-point-hit" data-chart-note-id="${escapeHTML(pt.noteId)}"/>
+      `;
+    }).join('');
+
+    monthlyChartSvg.innerHTML = `
+      <defs>
+        <linearGradient id="capriChartStrokeGrad" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="var(--accent-emerald)"/>
+          <stop offset="${zeroPct}%" stop-color="var(--accent-emerald)"/>
+          <stop offset="${zeroPct}%" stop-color="var(--accent-rose)"/>
+          <stop offset="100%" stop-color="var(--accent-rose)"/>
+        </linearGradient>
+        <linearGradient id="capriChartFillGrad" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="var(--accent-emerald)" stop-opacity="0.24"/>
+          <stop offset="${zeroPct}%" stop-color="var(--accent-emerald)" stop-opacity="0.02"/>
+          <stop offset="${zeroPct}%" stop-color="var(--accent-rose)" stop-opacity="0.02"/>
+          <stop offset="100%" stop-color="var(--accent-rose)" stop-opacity="0.24"/>
+        </linearGradient>
+      </defs>
+      <line x1="${padL}" y1="${yZero.toFixed(2)}" x2="${W - padR}" y2="${yZero.toFixed(2)}" class="chart-zero-line"/>
+      ${showZeroLabel ? `<text x="${padL}" y="${(yZero - 5).toFixed(2)}" class="chart-zero-label">R$ 0</text>` : ''}
+      <line x1="${selectedPt.x.toFixed(2)}" y1="${padT}" x2="${selectedPt.x.toFixed(2)}" y2="${H - padB}" class="chart-cursor-line"/>
+      ${areaPath ? `<path d="${areaPath}" fill="url(#capriChartFillGrad)"/>` : ''}
+      ${coords.length > 1 ? `<path d="${linePath}" fill="none" stroke="url(#capriChartStrokeGrad)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      ${pointsMarkup}
+    `;
+
+    if (chartMonthsCount) {
+      chartMonthsCount.textContent = `${series.length} ${series.length === 1 ? 'mês' : 'meses'}`;
+    }
+
+    const listDesc = [...series].reverse();
+    chartMonthsList.innerHTML = listDesc.map((item) => {
+      const isSel = item.noteId === selected.noteId;
+      const tone = item.balance > 0 ? 'positive' : (item.balance < 0 ? 'negative' : 'neutral');
+      let deltaBadge = '';
+      if (item.delta !== null && item.delta !== 0) {
+        const dTone = item.delta > 0 ? 'positive' : 'negative';
+        const dSign = item.delta > 0 ? '+' : '-';
+        deltaBadge = `<span class="chart-month-delta ${dTone}">${dSign}R$ ${formatBRL(Math.abs(item.delta))}</span>`;
+      }
+      return `
+        <button type="button" class="chart-month-row${isSel ? ' is-selected' : ''}" data-chart-note-id="${escapeHTML(item.noteId)}">
+          <span class="chart-month-left">
+            <span class="chart-month-dot ${tone}" aria-hidden="true"></span>
+            <span class="chart-month-name">${escapeHTML(item.title)}</span>
+          </span>
+          <span class="chart-month-right">
+            ${deltaBadge}
+            <span class="chart-month-val ${tone}">${formatBRLPartsHTML(item.balance)}</span>
+          </span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function switchDashboardTab(tabName) {
+    const target = tabName === 'chart' ? 'chart' : 'balance';
+    currentDashboardTab = target;
+    dashboardTabButtons.forEach((btn) => {
+      const active = btn.dataset.dashboardTab === target;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (dashboardTabBalance) dashboardTabBalance.classList.toggle('hidden', target !== 'balance');
+    if (dashboardTabChart) dashboardTabChart.classList.toggle('hidden', target !== 'chart');
+    if (target === 'chart') {
+      renderMonthlyChart();
+    }
   }
 
   // --- Histórico de Desfazer / Refazer por Nota ---
@@ -1665,6 +2014,7 @@
       flushPendingSaves(true);
     }
     currentNoteId = noteId;
+    chartSelectedNoteId = noteId;
     localStorage.setItem(ACTIVE_NOTE_KEY, currentNoteId);
     const active = getActiveNote();
     if (!active) return;
@@ -1966,6 +2316,9 @@
       // Processa e atualiza cards
       const parsed = processDocument(getEditorText(), 0, 0);
       updateCardsView(parsed);
+      if (currentDashboardTab === 'chart') {
+        renderMonthlyChart();
+      }
     } else {
       currentView = 'editor';
       cardsView.classList.remove('active');
@@ -2005,6 +2358,33 @@
     // Alternar Visão no Header e no Dock Mobile
     safeOn(btnToggleView, 'click', toggleView);
     safeOn(btnToggleViewMobile, 'click', toggleView);
+
+    // Sub-abas do Saldo (Balanço | Gráfico Mensal)
+    dashboardTabButtons.forEach((btn) => {
+      safeOn(btn, 'click', () => {
+        switchDashboardTab(btn.dataset.dashboardTab);
+      });
+    });
+
+    safeOn(monthlyChartSvg, 'click', (e) => {
+      const hit = e.target.closest('[data-chart-note-id]');
+      if (!hit) return;
+      chartSelectedNoteId = hit.getAttribute('data-chart-note-id');
+      renderMonthlyChart();
+    });
+
+    safeOn(chartMonthsList, 'click', (e) => {
+      const row = e.target.closest('[data-chart-note-id]');
+      if (!row) return;
+      chartSelectedNoteId = row.getAttribute('data-chart-note-id');
+      renderMonthlyChart();
+    });
+
+    safeOn(btnChartOpenNote, 'click', () => {
+      if (!chartSelectedNoteId) return;
+      switchNote(chartSelectedNoteId);
+      switchDashboardTab('balance');
+    });
 
     // Acordeão dos cards no Balanço do Mês
     safeOn(cardsList, 'click', (e) => {
