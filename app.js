@@ -122,10 +122,13 @@
   const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnCloseProfileModal = document.getElementById('btnCloseProfileModal');
 
-  // Configurações & Tema
+  // Configurações, Tema & Manual
   const btnOpenSettings = document.getElementById('btnOpenSettings');
   const modalSettings = document.getElementById('modalSettings');
   const btnCloseSettingsModal = document.getElementById('btnCloseSettingsModal');
+  const settingsTabButtons = document.querySelectorAll('[data-settings-tab]');
+  const settingsTabAppearance = document.getElementById('settingsTabAppearance');
+  const settingsTabManual = document.getElementById('settingsTabManual');
   const themeButtons = document.querySelectorAll('[data-theme-choice]');
   const samsungDarkHint = document.getElementById('samsungDarkHint');
 
@@ -2196,6 +2199,11 @@
     safeOn(modalSettings, 'click', (e) => {
       if (e.target === modalSettings) closeSettingsModal();
     });
+    settingsTabButtons.forEach((btn) => {
+      safeOn(btn, 'click', () => {
+        switchSettingsTab(btn.dataset.settingsTab);
+      });
+    });
     themeButtons.forEach((btn) => {
       safeOn(btn, 'click', () => {
         applyTheme(btn.dataset.themeChoice, { save: true, notify: true });
@@ -2290,9 +2298,21 @@
     }
   }
 
+  function switchSettingsTab(tabName) {
+    const target = tabName === 'manual' ? 'manual' : 'appearance';
+    settingsTabButtons.forEach((btn) => {
+      const active = btn.dataset.settingsTab === target;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (settingsTabAppearance) settingsTabAppearance.classList.toggle('hidden', target !== 'appearance');
+    if (settingsTabManual) settingsTabManual.classList.toggle('hidden', target !== 'manual');
+  }
+
   function openSettingsModal() {
     closeDrawer();
     applyTheme(getSavedTheme(), { save: false });
+    switchSettingsTab('appearance');
     if (modalSettings) modalSettings.classList.remove('hidden');
   }
 

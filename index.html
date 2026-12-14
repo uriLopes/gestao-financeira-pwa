@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=46.0">
+  <link rel="stylesheet" href="style.css?v=47.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -302,7 +302,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v60</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v61</div>
         </div>
       </div>
     </aside>
@@ -476,10 +476,10 @@
       </div>
     </div>
 
-    <!-- Modal: Configurações e Aparência -->
+    <!-- Modal: Configurações e Manual -->
     <div id="modalSettings" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-      <div class="modal-card profile-modal-card">
-        <div class="profile-modal-header">
+      <div class="modal-card profile-modal-card settings-modal-card">
+        <div class="profile-modal-header" style="margin-bottom: 14px;">
           <div class="profile-modal-avatar settings-modal-icon-box">
             <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M 17.62 15.65 L 20.03 17.62 L 17.62 20.03 L 15.65 17.62 L 13.39 18.55 L 13.7 21.65 L 10.3 21.65 L 10.61 18.55 L 8.35 17.62 L 6.38 20.03 L 3.97 17.62 L 6.38 15.65 L 5.45 13.39 L 2.35 13.7 L 2.35 10.3 L 5.45 10.61 L 6.38 8.35 L 3.97 6.38 L 6.38 3.97 L 8.35 6.38 L 10.61 5.45 L 10.3 2.35 L 13.7 2.35 L 13.39 5.45 L 15.65 6.38 L 17.62 3.97 L 20.03 6.38 L 17.62 8.35 L 18.12 9.27 L 14.79 10.05 A 3.4 3.4 0 1 0 14.79 13.95 L 18.12 14.73 Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/>
@@ -491,25 +491,76 @@
           </div>
         </div>
 
-        <div class="settings-section-block">
-          <span class="settings-group-label">Aparência</span>
-          <div id="themeSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Tema do aplicativo">
-            <button type="button" class="theme-seg-btn is-active" data-theme-choice="dark" role="radio" aria-checked="true">
-              <span class="theme-swatch-dot is-oled" aria-hidden="true"></span>
-              <span>Escuro OLED</span>
-            </button>
-            <button type="button" class="theme-seg-btn" data-theme-choice="dim" role="radio" aria-checked="false">
-              <span class="theme-swatch-dot is-dim" aria-hidden="true"></span>
-              <span>Escuro</span>
-            </button>
-            <button type="button" class="theme-seg-btn" data-theme-choice="light" role="radio" aria-checked="false">
-              <span class="theme-swatch-dot is-light" aria-hidden="true"></span>
-              <span>Claro</span>
-            </button>
+        <div class="settings-tabs-bar" role="tablist" aria-label="Abas de Configurações">
+          <button type="button" class="settings-tab-btn is-active" data-settings-tab="appearance" role="tab" aria-selected="true" aria-controls="settingsTabAppearance">Aparência</button>
+          <button type="button" class="settings-tab-btn" data-settings-tab="manual" role="tab" aria-selected="false" aria-controls="settingsTabManual">Manual</button>
+        </div>
+
+        <div id="settingsTabAppearance" class="settings-tab-panel" role="tabpanel">
+          <div class="settings-section-block">
+            <span class="settings-group-label">Tema</span>
+            <div id="themeSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Tema do aplicativo">
+              <button type="button" class="theme-seg-btn is-active" data-theme-choice="dark" role="radio" aria-checked="true">
+                <span class="theme-swatch-dot is-oled" aria-hidden="true"></span>
+                <span>Escuro OLED</span>
+              </button>
+              <button type="button" class="theme-seg-btn" data-theme-choice="dim" role="radio" aria-checked="false">
+                <span class="theme-swatch-dot is-dim" aria-hidden="true"></span>
+                <span>Escuro</span>
+              </button>
+              <button type="button" class="theme-seg-btn" data-theme-choice="light" role="radio" aria-checked="false">
+                <span class="theme-swatch-dot is-light" aria-hidden="true"></span>
+                <span>Claro</span>
+              </button>
+            </div>
+            <p id="samsungDarkHint" class="settings-browser-hint hidden">
+              No Samsung Internet, se o Modo Claro ficar invertido, desative "Usar modo escuro em sites" no menu do navegador.
+            </p>
           </div>
-          <p id="samsungDarkHint" class="settings-browser-hint hidden">
-            No Samsung Internet, se o Modo Claro ficar invertido, desative "Usar modo escuro em sites" no menu do navegador.
-          </p>
+        </div>
+
+        <div id="settingsTabManual" class="settings-tab-panel hidden" role="tabpanel">
+          <div class="manual-cards-list">
+            <div class="manual-item-card">
+              <div class="manual-item-head">
+                <span class="manual-item-title">Criar uma seção</span>
+                <code class="manual-code-pill">//nome</code>
+              </div>
+              <p class="manual-item-desc">
+                Digite <code class="manual-inline-code">//gastos essenciais</code> e aperte Enter ou Espaço para converter em <code class="manual-inline-code is-amber">-&gt; Gastos Essenciais</code>. Seções como <code class="manual-inline-code is-green">//recebido</code>, <code class="manual-inline-code is-green">//receita</code> ou <code class="manual-inline-code is-green">//entradas</code> contam como entradas positivas.
+              </p>
+            </div>
+
+            <div class="manual-item-card">
+              <div class="manual-item-head">
+                <span class="manual-item-title">Lançar valores</span>
+                <code class="manual-code-pill">Item: 1200</code>
+              </div>
+              <p class="manual-item-desc">
+                Escreva um gasto ou ganho por linha (ex: <code class="manual-inline-code">• Aluguel: 1200</code> ou <code class="manual-inline-code">Luz: 145,50</code>). Todos os valores da seção são somados em tempo real no cabeçalho e no botão <strong>Saldo</strong>.
+              </p>
+            </div>
+
+            <div class="manual-item-card">
+              <div class="manual-item-head">
+                <span class="manual-item-title">Escrever em verde</span>
+                <code class="manual-code-pill is-green">/v/ texto /v/</code>
+              </div>
+              <p class="manual-item-desc">
+                Envolva qualquer trecho com <code class="manual-inline-code is-green">/v/ texto /v/</code> (ex: <code class="manual-inline-code is-green">/v/ Internet: 120 /v/</code>) para destacar em verde no editor e marcar com check verde (<code class="manual-inline-code is-green">✓</code>) no Balanço do Mês.
+              </p>
+            </div>
+
+            <div class="manual-item-card">
+              <div class="manual-item-head">
+                <span class="manual-item-title">Balanço e Pasta (.md)</span>
+                <code class="manual-code-pill">Offline</code>
+              </div>
+              <p class="manual-item-desc">
+                Toque em <strong>Saldo</strong> para ver o resumo completo do mês (ou <strong>Editar</strong> para voltar). No menu lateral, vincule uma pasta em <strong>Pasta Local</strong> para sincronizar todas as notas automaticamente em arquivos <code class="manual-inline-code">.md</code>.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div class="profile-modal-actions-row">
@@ -553,6 +604,6 @@
 
   </div>
 
-  <script src="app.js?v=46.0"></script>
+  <script src="app.js?v=47.0"></script>
 </body>
 </html>
