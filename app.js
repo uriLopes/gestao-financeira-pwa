@@ -126,10 +126,7 @@
   const btnOpenSettings = document.getElementById('btnOpenSettings');
   const modalSettings = document.getElementById('modalSettings');
   const btnCloseSettingsModal = document.getElementById('btnCloseSettingsModal');
-  const btnToggleThemeRow = document.getElementById('btnToggleThemeRow');
-  const themeToggleSwitch = document.getElementById('themeToggleSwitch');
-  const themeStatusSub = document.getElementById('themeStatusSub');
-  const themePreviewIcon = document.getElementById('themePreviewIcon');
+  const themeButtons = document.querySelectorAll('[data-theme-choice]');
   const samsungDarkHint = document.getElementById('samsungDarkHint');
 
   // Toast
@@ -2199,7 +2196,11 @@
     safeOn(modalSettings, 'click', (e) => {
       if (e.target === modalSettings) closeSettingsModal();
     });
-    safeOn(btnToggleThemeRow, 'click', toggleTheme);
+    themeButtons.forEach((btn) => {
+      safeOn(btn, 'click', () => {
+        applyTheme(btn.dataset.themeChoice, { save: true, notify: true });
+      });
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
@@ -2213,10 +2214,28 @@
     });
   }
 
-  // --- Aparência (Dark OLED / Light Mode) ---
+  // --- Aparência (OLED / Cinza Discord / Claro) ---
 
-  const ICON_SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>';
-  const ICON_MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+  const THEME_CONFIG = {
+    dark: {
+      themeColor: '#000000',
+      colorScheme: 'only dark',
+      supported: 'dark',
+      toast: 'Modo Escuro OLED ativado'
+    },
+    dim: {
+      themeColor: '#2B2D31',
+      colorScheme: 'only dark',
+      supported: 'dark',
+      toast: 'Modo Cinza ativado'
+    },
+    light: {
+      themeColor: '#F8F9FA',
+      colorScheme: 'only light',
+      supported: 'light',
+      toast: 'Modo Claro ativado'
+    }
+  };
 
   function isSamsungForcedDark() {
     const isSamsung = /SamsungBrowser/i.test(navigator.userAgent);
@@ -2226,48 +2245,49 @@
 
   function getSavedTheme() {
     try {
-      return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return THEME_CONFIG[saved] ? saved : 'dark';
     } catch (e) {
       return 'dark';
     }
   }
 
-  function applyTheme(theme, { save = false } = {}) {
-    const isLight = theme === 'light';
-    if (isLight) {
-      document.documentElement.dataset.theme = 'light';
-    } else {
+  function applyTheme(theme, { save = false, notify = false } = {}) {
+    const activeTheme = THEME_CONFIG[theme] ? theme : 'dark';
+    const cfg = THEME_CONFIG[activeTheme];
+
+    if (activeTheme === 'dark') {
       delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = activeTheme;
     }
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
     const supportedMeta = document.querySelector('meta[name="supported-color-schemes"]');
-    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#F8F9FA' : '#000000');
-    if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', isLight ? 'only light' : 'only dark');
-    if (supportedMeta) supportedMeta.setAttribute('content', isLight ? 'light' : 'dark');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', cfg.themeColor);
+    if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', cfg.colorScheme);
+    if (supportedMeta) supportedMeta.setAttribute('content', cfg.supported);
 
-    if (btnToggleThemeRow) btnToggleThemeRow.setAttribute('aria-checked', isLight ? 'true' : 'false');
-    if (themeToggleSwitch) themeToggleSwitch.classList.toggle('is-on', isLight);
-    if (themeStatusSub) themeStatusSub.textContent = isLight ? 'Ativado' : 'Desativado (OLED)';
+    themeButtons.forEach((btn) => {
+      const isSelected = btn.dataset.themeChoice === activeTheme;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    });
+
     if (samsungDarkHint) {
-      samsungDarkHint.classList.toggle('hidden', !(isLight && isSamsungForcedDark()));
-    }
-    if (themePreviewIcon) {
-      themePreviewIcon.innerHTML = isLight ? ICON_SUN : ICON_MOON;
+      samsungDarkHint.classList.toggle('hidden', !(activeTheme === 'light' && isSamsungForcedDark()));
     }
 
     if (save) {
       try {
-        localStorage.setItem(THEME_STORAGE_KEY, isLight ? 'light' : 'dark');
+        localStorage.setItem(THEME_STORAGE_KEY, activeTheme);
       } catch (e) {}
     }
-  }
 
-  function toggleTheme() {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    applyTheme(next, { save: true });
-    showToast(next === 'light' ? 'Modo Claro ativado' : 'Modo Escuro OLED ativado');
+    if (notify) {
+      showToast(cfg.toast);
+    }
   }
 
   function openSettingsModal() {

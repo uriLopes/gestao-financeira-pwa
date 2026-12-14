@@ -9,14 +9,20 @@
   <script>
     (function () {
       try {
-        if (localStorage.getItem('capri_theme_v1') === 'light') {
+        var saved = localStorage.getItem('capri_theme_v1');
+        var tc = document.querySelector('meta[name="theme-color"]');
+        var cs = document.querySelector('meta[name="color-scheme"]');
+        var scs = document.querySelector('meta[name="supported-color-schemes"]');
+        if (saved === 'light') {
           document.documentElement.dataset.theme = 'light';
-          var tc = document.querySelector('meta[name="theme-color"]');
-          var cs = document.querySelector('meta[name="color-scheme"]');
-          var scs = document.querySelector('meta[name="supported-color-schemes"]');
           if (tc) tc.setAttribute('content', '#F8F9FA');
           if (cs) cs.setAttribute('content', 'only light');
           if (scs) scs.setAttribute('content', 'light');
+        } else if (saved === 'dim') {
+          document.documentElement.dataset.theme = 'dim';
+          if (tc) tc.setAttribute('content', '#2B2D31');
+          if (cs) cs.setAttribute('content', 'only dark');
+          if (scs) scs.setAttribute('content', 'dark');
         }
       } catch (e) {}
     })();
@@ -36,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=44.0">
+  <link rel="stylesheet" href="style.css?v=45.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -51,6 +57,9 @@
       gap: 18px;
       opacity: 1;
       transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    html[data-theme="dim"] #capriLoadingScreen {
+      background-color: #2B2D31;
     }
     html[data-theme="light"] #capriLoadingScreen {
       background-color: #F8F9FA;
@@ -292,7 +301,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v58</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v59</div>
         </div>
       </div>
     </aside>
@@ -484,22 +493,22 @@
 
         <div class="settings-section-block">
           <span class="settings-group-label">Aparência</span>
-          <button type="button" id="btnToggleThemeRow" class="settings-row-btn" role="switch" aria-checked="false" aria-label="Alternar Modo Claro">
-            <span class="settings-row-icon" id="themePreviewIcon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-            </span>
-            <span class="settings-row-text">
-              <span class="settings-row-title">Modo Claro</span>
-              <span id="themeStatusSub" class="settings-row-sub">Desativado (OLED)</span>
-            </span>
-            <span id="themeToggleSwitch" class="capri-switch" aria-hidden="true">
-              <span class="capri-switch-thumb"></span>
-            </span>
-          </button>
+          <div id="themeSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Tema do aplicativo">
+            <button type="button" class="theme-seg-btn is-active" data-theme-choice="dark" role="radio" aria-checked="true">
+              <span class="theme-swatch-dot is-oled" aria-hidden="true"></span>
+              <span>OLED</span>
+            </button>
+            <button type="button" class="theme-seg-btn" data-theme-choice="dim" role="radio" aria-checked="false">
+              <span class="theme-swatch-dot is-dim" aria-hidden="true"></span>
+              <span>Cinza</span>
+            </button>
+            <button type="button" class="theme-seg-btn" data-theme-choice="light" role="radio" aria-checked="false">
+              <span class="theme-swatch-dot is-light" aria-hidden="true"></span>
+              <span>Claro</span>
+            </button>
+          </div>
           <p id="samsungDarkHint" class="settings-browser-hint hidden">
-            No Samsung Internet, se as cores ficarem invertidas, desative "Usar modo escuro em sites" no menu do navegador.
+            No Samsung Internet, se o Modo Claro ficar invertido, desative "Usar modo escuro em sites" no menu do navegador.
           </p>
         </div>
 
@@ -544,6 +553,6 @@
 
   </div>
 
-  <script src="app.js?v=44.0"></script>
+  <script src="app.js?v=45.0"></script>
 </body>
 </html>
