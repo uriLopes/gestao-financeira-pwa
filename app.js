@@ -3427,6 +3427,12 @@
       supported: 'dark',
       toast: 'Modo Escuro OLED ativado'
     },
+    graphite: {
+      themeColor: '#16171A',
+      colorScheme: 'only dark',
+      supported: 'dark',
+      toast: 'Modo Grafite ativado'
+    },
     dim: {
       themeColor: '#2B2D31',
       colorScheme: 'only dark',

@@ -58,7 +58,59 @@
 }
 
 /* ==========================================================================
-   MODO INTERMEDIÁRIO: CINZA / GRAFITE (ESTILO DISCORD)
+   MODO INTERMEDIÁRIO 1: GRAFITE (MEIO-TERMO ENTRE OLED E ESCURO)
+   ========================================================================== */
+html[data-theme="graphite"],
+html[data-theme="graphite"] body {
+  color-scheme: only dark !important;
+  forced-color-adjust: none !important;
+}
+
+html[data-theme="graphite"] {
+  --bg-oled: #16171A;
+  --bg-surface: #1F2126;
+  --bg-surface-elevated: #282A31;
+  --bg-surface-hover: #32353E;
+  --bg-input: #111215;
+  --card-gradient: linear-gradient(180deg, #212329 0%, #1E2025 100%);
+  --border-subtle: #2E3038;
+  --border-pill: #3A3D46;
+  --border-active: #555966;
+  --border-row: #2A2C34;
+  --overlay-scrim: rgba(0, 0, 0, 0.65);
+  --gear-accent: #10B981;
+  --png-bg-canvas: none;
+  --png-bg-surface: none;
+  --png-bg-elevated: none;
+  --png-bg-elevated-hover: none;
+  --png-bg-input: none;
+
+  --text-main: #F4F4F6;
+  --text-strong: #FFFFFF;
+  --text-ui: #E2E4E9;
+  --text-muted: #C0C4CE;
+  --text-dim: #9CA1AE;
+  --text-label: #8E93A2;
+  --text-neutral-pill: #A9AFBC;
+  --text-disabled: #5C606E;
+
+  --accent-blue: #4F8BFF;
+  --accent-amber: #FBBF24;
+  --accent-emerald: #2DD48F;
+  --accent-rose: #F87171;
+  --accent-rose-bg: rgba(248, 113, 113, 0.14);
+  --ring-focus: 0 0 0 3px rgba(79, 139, 255, 0.3);
+  --scrollbar-thumb: rgba(244, 244, 246, 0.09);
+  --scrollbar-thumb-hover: rgba(244, 244, 246, 0.20);
+}
+
+html[data-theme="graphite"] body {
+  background-color: var(--bg-oled);
+  color: var(--text-main);
+}
+
+/* ==========================================================================
+   MODO INTERMEDIÁRIO 2: CINZA / GRAFITE CLARO (ESTILO DISCORD)
    ========================================================================== */
 html[data-theme="dim"],
 html[data-theme="dim"] body {
@@ -1355,6 +1407,7 @@ html, body {
   display: none;
 }
 
+html[data-theme="graphite"] .globe-dark-only,
 html[data-theme="dim"] .globe-dark-only {
   mix-blend-mode: screen;
 }
@@ -2312,11 +2365,11 @@ html[data-theme="light"] .modal-btn.primary {
 }
 
 /* ==========================================================================
-   SELETOR SEGMENTADO DE TEMA (OLED | CINZA | CLARO)
+   SELETOR SEGMENTADO DE TEMA (OLED | GRAFITE | ESCURO | CLARO)
    ========================================================================== */
 .theme-segmented-control {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   padding: 5px;
   border-radius: 16px;
@@ -2377,6 +2430,10 @@ html[data-theme="light"] .modal-btn.primary {
 
 .theme-swatch-dot.is-oled {
   background-color: #000000;
+}
+
+.theme-swatch-dot.is-graphite {
+  background: linear-gradient(135deg, #16171A 50%, #282A31 50%);
 }
 
 .theme-swatch-dot.is-dim {
