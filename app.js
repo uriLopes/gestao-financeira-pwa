@@ -118,10 +118,7 @@
   const drawerUserAvatar = document.getElementById('drawerUserAvatar');
   const drawerUserName = document.getElementById('drawerUserName');
 
-  const btnOpenFolderModal = document.getElementById('btnOpenFolderModal');
-  const drawerFolderName = document.getElementById('drawerFolderName');
-  const modalLocalFolder = document.getElementById('modalLocalFolder');
-  const btnCloseFolderModal = document.getElementById('btnCloseFolderModal');
+  // Armazenamento Local (.md dentro de Configurações)
   const folderStatusTitle = document.getElementById('folderStatusTitle');
   const folderStatusSub = document.getElementById('folderStatusSub');
   const folderStatusBadge = document.getElementById('folderStatusBadge');
@@ -1865,16 +1862,6 @@
   }
 
   function updateFolderUI() {
-    let folderDisplayName = 'Pasta Local';
-    if ((folderState === 'connected' || folderState === 'needs_permission') && localDirHandle) {
-      folderDisplayName = localDirHandle.name;
-    } else if (folderState === 'unsupported') {
-      folderDisplayName = 'Armazenamento .md';
-    }
-
-    if (drawerFolderName) {
-      drawerFolderName.textContent = folderDisplayName;
-    }
     if (headerFolderLabel) {
       headerFolderLabel.textContent = (folderState === 'connected' || folderState === 'needs_permission') && localDirHandle
         ? localDirHandle.name
@@ -1915,16 +1902,6 @@
     }
   }
 
-  function openFolderModal() {
-    closeDrawer();
-    updateFolderUI();
-    if (modalLocalFolder) modalLocalFolder.classList.remove('hidden');
-  }
-
-  function closeFolderModal() {
-    if (modalLocalFolder) modalLocalFolder.classList.add('hidden');
-  }
-
   async function checkDirPermission(handle, requestIfNeeded = false) {
     if (!handle) return false;
     try {
@@ -1962,7 +1939,7 @@
       if (!permissionOk || (err && err.name === 'NotAllowedError')) {
         folderState = 'needs_permission';
         updateFolderUI();
-        showToast('Permissão da pasta expirou. Toque na pasta para reativar.');
+        showToast('Permissão da pasta expirou. Reative em Configurações.');
       }
       return false;
     }
@@ -2178,7 +2155,7 @@
       await saveStoredDirHandle(dirHandle);
       await syncWithLocalFolder({ interactive: true, initialLoad: true });
       if (folderState === 'connected') {
-        closeFolderModal();
+        updateFolderUI();
         showToast(`Pasta "${dirHandle.name}" conectada em Markdown (.md)!`);
       }
     } catch (err) {
@@ -2193,7 +2170,7 @@
     if (!localDirHandle) return pickLocalFolder();
     await syncWithLocalFolder({ interactive: true, initialLoad: true });
     if (folderState === 'connected') {
-      closeFolderModal();
+      updateFolderUI();
       showToast(`Pasta "${localDirHandle.name}" reativada!`);
     }
   }
@@ -2206,7 +2183,6 @@
     await removeStoredDirHandle();
     folderState = hasFileSystemAccess() ? 'unlinked' : 'unsupported';
     updateFolderUI();
-    closeFolderModal();
     showToast('Pasta desvinculada. As notas permanecem salvas offline no navegador.');
   }
 
@@ -3378,14 +3354,7 @@
       if (e.key === 'Enter' && btnConfirmDup) btnConfirmDup.click();
     });
 
-    // Pasta Local (.md Markdown) & Perfil Local (100% Offline)
-    safeOn(btnOpenFolderModal, 'click', openFolderModal);
-    document.querySelectorAll('.folder-close-trigger').forEach((btn) => {
-      safeOn(btn, 'click', closeFolderModal);
-    });
-    safeOn(modalLocalFolder, 'click', (e) => {
-      if (e.target === modalLocalFolder) closeFolderModal();
-    });
+    // Armazenamento Local (.md dentro de Configurações) & Perfil Local
     safeOn(btnPickLocalFolder, 'click', pickLocalFolder);
     safeOn(btnReconnectLocalFolder, 'click', reconnectLocalFolder);
     safeOn(btnChangeFolderFromPrompt, 'click', pickLocalFolder);
@@ -3393,18 +3362,18 @@
     safeOn(btnSyncLocalFolder, 'click', async () => {
       await syncWithLocalFolder({ interactive: true, initialLoad: false });
       if (folderState === 'connected') {
-        closeFolderModal();
+        updateFolderUI();
         showToast('Pasta local sincronizada!');
       }
     });
     safeOn(btnChangeLocalFolder, 'click', pickLocalFolder);
     safeOn(btnUnlinkLocalFolder, 'click', unlinkLocalFolder);
     safeOn(btnFallbackImportMd, 'click', () => {
-      closeFolderModal();
+      closeSettingsModal();
       if (fileInputMarkdown) fileInputMarkdown.click();
     });
     safeOn(btnFallbackExportMd, 'click', () => {
-      closeFolderModal();
+      closeSettingsModal();
       exportCurrentMarkdown();
     });
 
@@ -3443,7 +3412,6 @@
       closeQuickMenu();
       closeDrawer();
       closeUserProfileModal();
-      closeFolderModal();
       closeSettingsModal();
       if (modalNewNote) modalNewNote.classList.add('hidden');
       if (modalDuplicate) modalDuplicate.classList.add('hidden');
@@ -3539,6 +3507,7 @@
 
   function openSettingsModal() {
     closeDrawer();
+    updateFolderUI();
     applyTheme(getSavedTheme(), { save: false });
     switchSettingsTab('appearance');
     if (modalSettings) modalSettings.classList.remove('hidden');

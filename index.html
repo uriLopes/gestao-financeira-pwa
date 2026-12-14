@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=53.0">
+  <link rel="stylesheet" href="style.css?v=54.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -347,19 +347,6 @@
               </svg>
             </button>
           </div>
-
-          <!-- Pasta Local (.md): Apenas Ícone e Nome -->
-          <div id="drawerFolderCard" class="account-square-card logged-in">
-            <button id="btnOpenFolderModal" class="drawer-user-card-btn" title="Gerenciar pasta local (.md)">
-              <div class="drawer-folder-icon-wrap">
-                <img src="assets/folder-emerald.png" alt="Pasta" class="drawer-folder-img">
-              </div>
-              <span id="drawerFolderName" class="drawer-user-name">Pasta Local</span>
-              <svg class="drawer-user-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
         </div>
 
         <!-- Seção de Notas -->
@@ -371,7 +358,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v67</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v68</div>
         </div>
       </div>
       <div id="resizerLeft" class="desktop-col-resizer desktop-col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do menu lateral" tabindex="0"></div>
@@ -488,63 +475,6 @@
       </div>
     </div>
 
-    <!-- Modal: Pasta Local (.md) -->
-    <div id="modalLocalFolder" class="modal-overlay hidden">
-      <div class="modal-card profile-modal-card">
-        <div class="profile-modal-header">
-          <div class="profile-modal-avatar folder-modal-icon-box">
-            <img src="assets/folder-emerald.png" alt="Pasta Local">
-          </div>
-          <div class="profile-modal-intro">
-            <h3 id="folderStatusTitle" class="modal-title" style="margin-bottom: 2px;">Pasta Local (.md)</h3>
-            <span id="folderStatusSub" class="profile-email-tag">Armazenamento local</span>
-          </div>
-          <span id="folderStatusBadge" class="folder-pill-badge">Local</span>
-        </div>
-
-        <!-- Estado: Não vinculado -->
-        <div id="folderStateUnlinked" class="profile-modal-actions-row">
-          <button id="btnCloseFolderUnlinked" class="modal-btn ghost folder-close-trigger">Fechar</button>
-          <button id="btnPickLocalFolder" class="modal-btn success">Selecionar Pasta</button>
-        </div>
-
-        <!-- Estado: Aguardando permissão para reativar -->
-        <div id="folderStateNeedsPermission" class="profile-modal-actions hidden">
-          <div class="profile-modal-actions-row">
-            <button id="btnChangeFolderFromPrompt" class="modal-btn secondary">Trocar Pasta</button>
-            <button id="btnUnlinkFolderFromPrompt" class="modal-btn danger">Desvincular</button>
-          </div>
-          <div class="profile-modal-actions-row">
-            <button id="btnCloseFolderNeedsPerm" class="modal-btn ghost folder-close-trigger">Fechar</button>
-            <button id="btnReconnectLocalFolder" class="modal-btn success">Reativar Pasta</button>
-          </div>
-        </div>
-
-        <!-- Estado: Pasta conectada -->
-        <div id="folderStateConnected" class="profile-modal-actions hidden">
-          <div class="profile-modal-actions-row">
-            <button id="btnChangeLocalFolder" class="modal-btn secondary">Trocar Pasta</button>
-            <button id="btnUnlinkLocalFolder" class="modal-btn danger">Desvincular</button>
-          </div>
-          <div class="profile-modal-actions-row">
-            <button id="btnCloseFolderModal" class="modal-btn ghost folder-close-trigger">Fechar</button>
-            <button id="btnSyncLocalFolder" class="modal-btn success">Sincronizar .md</button>
-          </div>
-        </div>
-
-        <!-- Fallback para navegadores sem File System Access API -->
-        <div id="folderStateFallback" class="profile-modal-actions hidden">
-          <div class="profile-modal-actions-row">
-            <button id="btnFallbackImportMd" class="modal-btn secondary">Importar .md</button>
-            <button id="btnFallbackExportMd" class="modal-btn success">Exportar .md</button>
-          </div>
-          <div class="profile-modal-actions-row">
-            <button id="btnCloseFolderFallback" class="modal-btn ghost folder-close-trigger">Fechar</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Modal: Configurações e Manual -->
     <div id="modalSettings" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
       <div class="modal-card profile-modal-card settings-modal-card">
@@ -561,30 +491,83 @@
         </div>
 
         <div class="settings-tabs-bar" role="tablist" aria-label="Abas de Configurações">
-          <button type="button" class="settings-tab-btn is-active" data-settings-tab="appearance" role="tab" aria-selected="true" aria-controls="settingsTabAppearance">Aparência</button>
+          <button type="button" class="settings-tab-btn is-active" data-settings-tab="appearance" role="tab" aria-selected="true" aria-controls="settingsTabAppearance">Geral</button>
           <button type="button" class="settings-tab-btn" data-settings-tab="manual" role="tab" aria-selected="false" aria-controls="settingsTabManual">Manual</button>
         </div>
 
         <div id="settingsTabAppearance" class="settings-tab-panel" role="tabpanel">
-          <div class="settings-section-block">
-            <span class="settings-group-label">Tema</span>
-            <div id="themeSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Tema do aplicativo">
-              <button type="button" class="theme-seg-btn is-active" data-theme-choice="dark" role="radio" aria-checked="true">
-                <span class="theme-swatch-dot is-oled" aria-hidden="true"></span>
-                <span>Escuro OLED</span>
-              </button>
-              <button type="button" class="theme-seg-btn" data-theme-choice="dim" role="radio" aria-checked="false">
-                <span class="theme-swatch-dot is-dim" aria-hidden="true"></span>
-                <span>Escuro</span>
-              </button>
-              <button type="button" class="theme-seg-btn" data-theme-choice="light" role="radio" aria-checked="false">
-                <span class="theme-swatch-dot is-light" aria-hidden="true"></span>
-                <span>Claro</span>
-              </button>
+          <div class="settings-general-stack">
+            <div class="settings-section-block">
+              <span class="settings-group-label">Tema</span>
+              <div id="themeSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Tema do aplicativo">
+                <button type="button" class="theme-seg-btn is-active" data-theme-choice="dark" role="radio" aria-checked="true">
+                  <span class="theme-swatch-dot is-oled" aria-hidden="true"></span>
+                  <span>Escuro OLED</span>
+                </button>
+                <button type="button" class="theme-seg-btn" data-theme-choice="dim" role="radio" aria-checked="false">
+                  <span class="theme-swatch-dot is-dim" aria-hidden="true"></span>
+                  <span>Escuro</span>
+                </button>
+                <button type="button" class="theme-seg-btn" data-theme-choice="light" role="radio" aria-checked="false">
+                  <span class="theme-swatch-dot is-light" aria-hidden="true"></span>
+                  <span>Claro</span>
+                </button>
+              </div>
+              <p id="samsungDarkHint" class="settings-browser-hint hidden">
+                No Samsung Internet, se o Modo Claro ficar invertido, desative "Usar modo escuro em sites" no menu do navegador.
+              </p>
             </div>
-            <p id="samsungDarkHint" class="settings-browser-hint hidden">
-              No Samsung Internet, se o Modo Claro ficar invertido, desative "Usar modo escuro em sites" no menu do navegador.
-            </p>
+
+            <div class="settings-section-block">
+              <span class="settings-group-label">Armazenamento Local (.md)</span>
+              <div class="settings-folder-card">
+                <div class="settings-folder-head">
+                  <div class="profile-modal-avatar folder-modal-icon-box settings-folder-icon">
+                    <img src="assets/folder-emerald.png" alt="Pasta Local">
+                  </div>
+                  <div class="profile-modal-intro">
+                    <div id="folderStatusTitle" class="settings-folder-title">Pasta Local (.md)</div>
+                    <span id="folderStatusSub" class="profile-email-tag">Nenhuma pasta vinculada</span>
+                  </div>
+                  <span id="folderStatusBadge" class="folder-pill-badge">Local</span>
+                </div>
+
+                <!-- Estado: Não vinculado -->
+                <div id="folderStateUnlinked" class="profile-modal-actions-row">
+                  <button type="button" id="btnPickLocalFolder" class="modal-btn success">Selecionar Pasta</button>
+                </div>
+
+                <!-- Estado: Aguardando permissão para reativar -->
+                <div id="folderStateNeedsPermission" class="profile-modal-actions hidden">
+                  <div class="profile-modal-actions-row">
+                    <button type="button" id="btnChangeFolderFromPrompt" class="modal-btn secondary">Trocar Pasta</button>
+                    <button type="button" id="btnUnlinkFolderFromPrompt" class="modal-btn danger">Desvincular</button>
+                  </div>
+                  <div class="profile-modal-actions-row">
+                    <button type="button" id="btnReconnectLocalFolder" class="modal-btn success">Reativar Pasta</button>
+                  </div>
+                </div>
+
+                <!-- Estado: Pasta conectada -->
+                <div id="folderStateConnected" class="profile-modal-actions hidden">
+                  <div class="profile-modal-actions-row">
+                    <button type="button" id="btnChangeLocalFolder" class="modal-btn secondary">Trocar Pasta</button>
+                    <button type="button" id="btnUnlinkLocalFolder" class="modal-btn danger">Desvincular</button>
+                  </div>
+                  <div class="profile-modal-actions-row">
+                    <button type="button" id="btnSyncLocalFolder" class="modal-btn success">Sincronizar .md</button>
+                  </div>
+                </div>
+
+                <!-- Fallback para navegadores sem File System Access API -->
+                <div id="folderStateFallback" class="profile-modal-actions hidden">
+                  <div class="profile-modal-actions-row">
+                    <button type="button" id="btnFallbackImportMd" class="modal-btn secondary">Importar .md</button>
+                    <button type="button" id="btnFallbackExportMd" class="modal-btn success">Exportar .md</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -636,7 +619,7 @@
                 <code class="manual-code-pill">Offline</code>
               </div>
               <p class="manual-item-desc">
-                Toque no título abaixo do nome da pasta para renomear a nota. No menu lateral, segure e arraste uma nota para reordenar ou vincule uma pasta em <strong>Pasta Local</strong> para salvar tudo em <code class="manual-inline-code">.md</code>.
+                Toque no título abaixo do nome da pasta para renomear a nota. No menu lateral, segure e arraste uma nota para reordenar, e em <strong>Configurações &gt; Armazenamento Local</strong> vincule uma pasta para salvar tudo em <code class="manual-inline-code">.md</code>.
               </p>
             </div>
           </div>
@@ -683,6 +666,6 @@
 
   </div>
 
-  <script src="app.js?v=53.0"></script>
+  <script src="app.js?v=54.0"></script>
 </body>
 </html>

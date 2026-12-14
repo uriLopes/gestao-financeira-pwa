@@ -2080,6 +2080,49 @@ html[data-theme="light"] .modal-btn.primary {
   object-fit: contain;
 }
 
+.settings-general-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-folder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background-color: var(--bg-surface-elevated);
+  background-image: var(--png-bg-elevated) !important;
+  background-repeat: repeat;
+  border: 1px solid var(--border-pill);
+}
+
+.settings-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-folder-icon {
+  width: 42px;
+  height: 42px;
+  padding: 8px;
+  background-color: var(--bg-surface);
+  background-image: var(--png-bg-surface) !important;
+  flex-shrink: 0;
+}
+
+.settings-folder-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .profile-modal-actions {
   display: flex;
   flex-direction: column;
