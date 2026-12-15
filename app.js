@@ -26,7 +26,7 @@
   let isUpdatingFromParser = false; // Evita loop de eventos no input
   let currentView = 'editor'; // 'editor' | 'cards'
   let currentDashboardTab = 'balance'; // 'balance' | 'chart'
-  let currentChartMetric = 'balance'; // 'balance' | 'income' | 'expense'
+  let currentChartMetric = 'balance'; // 'balance' | 'income' | 'expense' | 'invested'
   let chartSelectedNoteId = null;
   let noteSearchQuery = '';
   let suppressNoteClickUntil = 0;
@@ -52,9 +52,12 @@
   const heroBalanceValue = document.getElementById('heroBalanceValue');
   const heroIncome = document.getElementById('heroIncome');
   const heroExpense = document.getElementById('heroExpense');
+  const heroInvested = document.getElementById('heroInvested');
   const heroRatioWrap = document.getElementById('heroRatioWrap');
   const heroRatioFill = document.getElementById('heroRatioFill');
+  const heroRatioInvestFill = document.getElementById('heroRatioInvestFill');
   const heroRatioSpentText = document.getElementById('heroRatioSpentText');
+  const heroRatioInvestText = document.getElementById('heroRatioInvestText');
   const heroRatioFreeText = document.getElementById('heroRatioFreeText');
   const cardsList = document.getElementById('cardsList');
   const collapsedCardSections = new Set();
@@ -68,6 +71,7 @@
   const chartSelectedBalanceValue = document.getElementById('chartSelectedBalanceValue');
   const chartSelectedIncome = document.getElementById('chartSelectedIncome');
   const chartSelectedExpense = document.getElementById('chartSelectedExpense');
+  const chartSelectedInvested = document.getElementById('chartSelectedInvested');
   const chartTrendPill = document.getElementById('chartTrendPill');
   const chartMetricButtons = document.querySelectorAll('[data-chart-metric]');
   const monthlyChartSvg = document.getElementById('monthlyChartSvg');
@@ -210,19 +214,44 @@
 
   const EDITOR_SYNTAX_RE = /(?:\/v\/[ \t]?([^\n]+?)[ \t]?\/v\/)|(?:^(\/\/[^\n]*)$)|(?:^(-> [^\n]*)$)/gm;
 
-  function isIncomeSectionName(name) {
-    const norm = String(name || '')
+  function normalizeSectionKey(name) {
+    return String(name || '')
       .trim()
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function isIncomeSectionName(name) {
+    const norm = normalizeSectionKey(name);
     return norm === 'recebido' || norm === 'receita' || norm === 'receitas' || norm === 'entradas';
   }
 
-  function isIncomeSectionLine(lineText) {
+  function isInvestedSectionName(name) {
+    const norm = normalizeSectionKey(name);
+    return (
+      norm === 'investido' ||
+      norm === 'investidos' ||
+      norm === 'investimento' ||
+      norm === 'investimentos' ||
+      norm === 'aporte' ||
+      norm === 'aportes' ||
+      norm === 'reserva' ||
+      norm === 'reservas' ||
+      norm === 'poupanca'
+    );
+  }
+
+  function getSectionKindByName(name) {
+    if (isIncomeSectionName(name)) return 'income';
+    if (isInvestedSectionName(name)) return 'invested';
+    return 'expense';
+  }
+
+  function getSectionKindFromLine(lineText) {
     const m = String(lineText || '').match(/^->\s*([^(]+?)(?:\s*\(.*)?$/);
-    if (!m) return false;
-    return isIncomeSectionName(stripGreenMarkers(m[1]));
+    if (!m) return 'expense';
+    return getSectionKindByName(stripGreenMarkers(m[1]));
   }
 
   function hasUnconvertedGreenSyntax(root, rawText = '') {
@@ -243,8 +272,8 @@
     for (const el of root.querySelectorAll('.capri-sec-header')) {
       const txt = el.textContent || '';
       if (!txt.startsWith('-> ')) return true;
-      const shouldBeIncome = isIncomeSectionLine(txt);
-      if (el.classList.contains('income') !== shouldBeIncome) return true;
+      const expectedKind = getSectionKindFromLine(txt);
+      if (!el.classList.contains(expectedKind)) return true;
     }
 
     const lines = String(rawText || '').split('\n');
@@ -420,7 +449,7 @@
         if (m[2] !== undefined) {
           span.className = 'capri-slash-hint';
         } else {
-          span.className = isIncomeSectionLine(m[0]) ? 'capri-sec-header income' : 'capri-sec-header expense';
+          span.className = `capri-sec-header ${getSectionKindFromLine(m[0])}`;
         }
         const innerTn = document.createTextNode(m[0]);
         span.appendChild(innerTn);
@@ -588,20 +617,26 @@
     // Cálculos globais
     let totalRecebido = 0;
     let hasRecebido = false;
+    let totalInvestido = 0;
+    let hasInvestido = false;
     let totalDespesas = 0;
     let totalGeral = 0;
 
     for (const s of sections) {
       totalGeral += s.total;
-      if (isIncomeSectionName(s.cleanName)) {
+      const kind = getSectionKindByName(s.cleanName);
+      if (kind === 'income') {
         hasRecebido = true;
         totalRecebido += s.total;
+      } else if (kind === 'invested') {
+        hasInvestido = true;
+        totalInvestido += s.total;
       } else {
         totalDespesas += s.total;
       }
     }
 
-    const saldoLiquido = totalRecebido - totalDespesas;
+    const saldoLiquido = totalRecebido - totalDespesas - totalInvestido;
 
     return {
       text: processedText,
@@ -612,6 +647,8 @@
         totalGeral,
         hasRecebido,
         totalRecebido,
+        hasInvestido,
+        totalInvestido,
         totalDespesas,
         saldoLiquido
       }
@@ -665,12 +702,22 @@
 
     if (sum.hasRecebido && sum.totalRecebido > 0) {
       const pctSpent = (sum.totalDespesas / sum.totalRecebido) * 100;
-      const pctFree = 100 - pctSpent;
+      const pctInvest = (sum.totalInvestido / sum.totalRecebido) * 100;
+      const pctFree = 100 - pctSpent - pctInvest;
+      const spentBarW = Math.min(100, Math.max(0, pctSpent));
+      const investBarW = Math.min(100 - spentBarW, Math.max(0, pctInvest));
 
       if (heroRatioWrap && heroRatioFill && heroRatioSpentText && heroRatioFreeText) {
         heroRatioWrap.classList.remove('hidden');
-        heroRatioFill.style.width = `${Math.min(100, Math.max(0, pctSpent)).toFixed(1)}%`;
-        heroRatioSpentText.textContent = `${pctSpent.toFixed(1).replace('.', ',')}% comprometido`;
+        heroRatioFill.style.width = `${spentBarW.toFixed(1)}%`;
+        if (heroRatioInvestFill) {
+          heroRatioInvestFill.style.width = `${investBarW.toFixed(1)}%`;
+        }
+        heroRatioSpentText.textContent = `${pctSpent.toFixed(1).replace('.', ',')}% gasto`;
+        if (heroRatioInvestText) {
+          heroRatioInvestText.classList.toggle('hidden', sum.totalInvestido <= 0);
+          heroRatioInvestText.textContent = `${pctInvest.toFixed(1).replace('.', ',')}% investido`;
+        }
         heroRatioFreeText.textContent = pctFree >= 0
           ? `${pctFree.toFixed(1).replace('.', ',')}% livre`
           : `Excedido em ${Math.abs(pctFree).toFixed(1).replace('.', ',')}%`;
@@ -691,9 +738,12 @@
       heroBalanceValue.innerHTML = formatBRLPartsHTML(sum.totalGeral);
       heroBalanceValue.className = 'hero-value';
       heroIncome.innerHTML = formatBRLPartsHTML(0);
-      heroExpense.innerHTML = sum.totalGeral > 0
-        ? formatBRLPartsHTML(-Math.abs(sum.totalGeral))
+      heroExpense.innerHTML = sum.totalDespesas > 0
+        ? formatBRLPartsHTML(-Math.abs(sum.totalDespesas))
         : formatBRLPartsHTML(0);
+    }
+    if (heroInvested) {
+      heroInvested.innerHTML = formatBRLPartsHTML(sum.totalInvestido || 0);
     }
 
     // Renderiza cada seção como um Card acordeão
@@ -707,13 +757,19 @@
     }
 
     const totalDespesas = sum.totalDespesas > 0 ? sum.totalDespesas : 1;
+    const totalInvestido = sum.totalInvestido > 0 ? sum.totalInvestido : 1;
     const noteKeyPrefix = activeNote ? activeNote.id : 'note';
 
     const cardsHTML = parsedData.sections.map((sec, idx) => {
-      const norm = sec.cleanName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const isIncome = isIncomeSectionName(sec.cleanName);
-      const pct = isIncome ? 100 : Math.min(100, Math.round((sec.total / totalDespesas) * 100));
-      const kindClass = isIncome ? 'income' : 'expense';
+      const norm = normalizeSectionKey(sec.cleanName);
+      const kindClass = getSectionKindByName(sec.cleanName);
+      const isIncome = kindClass === 'income';
+      const isInvested = kindClass === 'invested';
+      const pct = isIncome
+        ? 100
+        : isInvested
+          ? Math.min(100, Math.round((sec.total / totalInvestido) * 100))
+          : Math.min(100, Math.round((sec.total / totalDespesas) * 100));
       const secKey = `${noteKeyPrefix}::${idx}::${norm}`;
       const isCollapsed = collapsedCardSections.has(secKey);
 
@@ -729,18 +785,22 @@
 
       const cardTotalHTML = isIncome
         ? formatBRLPartsHTML(sec.total, true)
-        : (sec.total > 0 ? formatBRLPartsHTML(-Math.abs(sec.total)) : formatBRLPartsHTML(sec.total));
+        : isInvested
+          ? formatBRLPartsHTML(sec.total)
+          : (sec.total > 0 ? formatBRLPartsHTML(-Math.abs(sec.total)) : formatBRLPartsHTML(sec.total));
 
       const paidTotal = sec.items.reduce((acc, it) => acc + (it.isPaid ? it.val : 0), 0);
       const paidCount = sec.items.filter((it) => it.isPaid).length;
       const remainingTotal = Math.max(0, sec.total - paidTotal);
       const showPaidSummary = !isIncome && paidCount > 0 && sec.total > 0;
+      const paidLabel = isInvested ? 'Aplicado' : 'Pago';
+      const completeLabel = isInvested ? 'Meta concluída ✓' : 'Tudo pago ✓';
       const paidMetaHTML = showPaidSummary
         ? `
           <div class="category-paid-meta">
-            <span class="category-paid-done">Pago: R$ ${formatBRL(paidTotal)}</span>
+            <span class="category-paid-done">${paidLabel}: R$ ${formatBRL(paidTotal)}</span>
             <span class="category-paid-left${remainingTotal === 0 ? ' is-complete' : ''}">${
-              remainingTotal === 0 ? 'Tudo pago ✓' : `Falta: R$ ${formatBRL(remainingTotal)}`
+              remainingTotal === 0 ? completeLabel : `Falta: R$ ${formatBRL(remainingTotal)}`
             }</span>
           </div>
         `
@@ -856,9 +916,10 @@
       const content = note.id === currentNoteId && activeRaw !== null ? activeRaw : (note.content || '');
       const parsed = processDocument(content, 0, 0);
       const sum = parsed.summary;
-      const hasData = sum.hasRecebido || sum.totalGeral > 0 || parsed.sections.length > 0;
+      const hasData = sum.hasRecebido || sum.hasInvestido || sum.totalGeral > 0 || parsed.sections.length > 0;
       const income = sum.hasRecebido ? sum.totalRecebido : 0;
-      const expense = sum.hasRecebido ? sum.totalDespesas : sum.totalGeral;
+      const invested = sum.totalInvestido || 0;
+      const expense = sum.totalDespesas;
       const balance = sum.hasRecebido ? sum.saldoLiquido : (sum.totalGeral > 0 ? -sum.totalGeral : 0);
       const monthInfo = parseNoteMonthInfo(note.title);
       return {
@@ -868,6 +929,7 @@
         monthInfo,
         hasData,
         income,
+        invested,
         expense,
         balance
       };
@@ -921,6 +983,7 @@
       }
       if (chartSelectedIncome) chartSelectedIncome.innerHTML = formatBRLPartsHTML(0);
       if (chartSelectedExpense) chartSelectedExpense.innerHTML = formatBRLPartsHTML(0);
+      if (chartSelectedInvested) chartSelectedInvested.innerHTML = formatBRLPartsHTML(0);
       if (btnChartOpenNote) btnChartOpenNote.classList.add('hidden');
       if (chartTrendPill) {
         chartTrendPill.textContent = '0 meses';
@@ -951,6 +1014,9 @@
         ? formatBRLPartsHTML(-Math.abs(selected.expense))
         : formatBRLPartsHTML(0);
     }
+    if (chartSelectedInvested) {
+      chartSelectedInvested.innerHTML = formatBRLPartsHTML(selected.invested || 0);
+    }
     if (btnChartOpenNote) {
       btnChartOpenNote.classList.toggle('hidden', selected.noteId === currentNoteId);
     }
@@ -958,6 +1024,7 @@
     const metricVal = (item) => {
       if (currentChartMetric === 'income') return item.income;
       if (currentChartMetric === 'expense') return item.expense;
+      if (currentChartMetric === 'invested') return item.invested || 0;
       return item.balance;
     };
 
@@ -973,7 +1040,9 @@
         const deltaPrefix = selectedDelta > 0 ? '+' : (selectedDelta < 0 ? '-' : '');
         const deltaClass = currentChartMetric === 'expense'
           ? (selectedDelta < 0 ? 'positive' : (selectedDelta > 0 ? 'negative' : ''))
-          : (selectedDelta > 0 ? 'positive' : (selectedDelta < 0 ? 'negative' : ''));
+          : currentChartMetric === 'invested'
+            ? 'invested'
+            : (selectedDelta > 0 ? 'positive' : (selectedDelta < 0 ? 'negative' : ''));
         chartTrendPill.textContent = `${deltaPrefix}R$ ${formatBRL(Math.abs(selectedDelta))} vs ant.`;
         chartTrendPill.className = `chart-trend-pill ${deltaClass}`;
       } else {
@@ -1036,6 +1105,7 @@
     const getPointColor = (val) => {
       if (currentChartMetric === 'income') return 'var(--accent-emerald)';
       if (currentChartMetric === 'expense') return 'var(--accent-rose)';
+      if (currentChartMetric === 'invested') return 'var(--accent-invest)';
       return val < 0 ? 'var(--accent-rose)' : 'var(--accent-emerald)';
     };
 
@@ -1052,7 +1122,11 @@
       `;
     }).join('');
 
-    const solidStrokeColor = currentChartMetric === 'expense' ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+    const solidStrokeColor = currentChartMetric === 'expense'
+      ? 'var(--accent-rose)'
+      : currentChartMetric === 'invested'
+        ? 'var(--accent-invest)'
+        : 'var(--accent-emerald)';
     const strokeDef = currentChartMetric === 'balance'
       ? `
         <linearGradient id="capriChartStrokeGrad" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" gradientUnits="userSpaceOnUse">
@@ -1100,7 +1174,9 @@
         ? (mVal > 0 ? 'positive' : 'neutral')
         : currentChartMetric === 'expense'
           ? (mVal > 0 ? 'negative' : 'neutral')
-          : (mVal > 0 ? 'positive' : (mVal < 0 ? 'negative' : 'neutral'));
+          : currentChartMetric === 'invested'
+            ? (mVal > 0 ? 'invested' : 'neutral')
+            : (mVal > 0 ? 'positive' : (mVal < 0 ? 'negative' : 'neutral'));
       let deltaBadge = '';
       if (mDelta !== null && mDelta !== 0) {
         const dTone = currentChartMetric === 'expense'
@@ -3446,7 +3522,9 @@
     chartMetricButtons.forEach((btn) => {
       safeOn(btn, 'click', () => {
         const nextMetric = btn.dataset.chartMetric;
-        currentChartMetric = (nextMetric === 'income' || nextMetric === 'expense') ? nextMetric : 'balance';
+        currentChartMetric = (nextMetric === 'income' || nextMetric === 'expense' || nextMetric === 'invested')
+          ? nextMetric
+          : 'balance';
         chartMetricButtons.forEach((b) => {
           const isAct = b === btn;
           b.classList.toggle('is-active', isAct);

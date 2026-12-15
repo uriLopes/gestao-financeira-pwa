@@ -32,6 +32,7 @@
   --text-disabled: #52525B;
 
   --accent-blue: #38bdf8;
+  --accent-invest: #38BDF8;
   --accent-amber: #FBBF24;
   --accent-emerald: #34D399;
   --accent-rose: #F87171;
@@ -95,6 +96,7 @@ html[data-theme="graphite"] {
   --text-disabled: #5C606E;
 
   --accent-blue: #4F8BFF;
+  --accent-invest: #60A5FA;
   --accent-amber: #FBBF24;
   --accent-emerald: #2DD48F;
   --accent-rose: #F87171;
@@ -148,6 +150,7 @@ html[data-theme="dim"] {
   --text-disabled: #6D6F78;
 
   --accent-blue: #5865F2;
+  --accent-invest: #60A5FA;
   --accent-amber: #F0B232;
   --accent-emerald: #23A55A;
   --accent-rose: #F23F43;
@@ -200,6 +203,7 @@ html[data-theme="light"] {
   --text-disabled: #9CA3AF;
 
   --accent-blue: #2563EB;
+  --accent-invest: #2563EB;
   --accent-amber: #B45309;
   --accent-emerald: #15803D;
   --accent-rose: #DC2626;
@@ -248,6 +252,7 @@ html[data-theme="duo"] {
   --text-disabled: #A1A1AA;
 
   --accent-blue: #18181B;
+  --accent-invest: #2563EB;
   --accent-amber: #B45309;
   --accent-emerald: #15803D;
   --accent-rose: #DC2626;
@@ -432,6 +437,16 @@ html[data-theme="duo"] .summary-hero-card .ratio-free {
 html[data-theme="duo"] .summary-hero-card .metric-value.expense,
 html[data-theme="duo"] .summary-hero-card .ratio-free.exceeded {
   color: #F87171;
+}
+
+html[data-theme="duo"] .summary-hero-card .metric-value.invested,
+html[data-theme="duo"] .summary-hero-card .ratio-invest,
+html[data-theme="duo"] .summary-hero-card .chart-trend-pill.invested {
+  color: #60A5FA;
+}
+
+html[data-theme="duo"] .summary-hero-card .hero-invested-row {
+  border-top-color: rgba(255, 255, 255, 0.10);
 }
 
 html[data-theme="duo"] .summary-hero-card .hero-ratio-track {
@@ -1108,6 +1123,10 @@ html, body {
   color: var(--accent-amber);
 }
 
+.capri-sec-header.invested {
+  color: var(--accent-invest);
+}
+
 .capri-green,
 .category-item-val.capri-green,
 .category-item-desc .capri-green {
@@ -1122,6 +1141,7 @@ html[data-note-bg="dark"] .editor-wrapper {
   --png-bg-canvas: none;
   --text-main: #FFFFFF;
   --accent-emerald: #34D399;
+  --accent-invest: #38BDF8;
   --accent-amber: #FBBF24;
   --scrollbar-thumb: rgba(255, 255, 255, 0.10);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
@@ -1134,6 +1154,7 @@ html[data-note-bg="graphite"] .editor-wrapper {
   --png-bg-canvas: none;
   --text-main: #F4F4F6;
   --accent-emerald: #2DD48F;
+  --accent-invest: #60A5FA;
   --accent-amber: #FBBF24;
   --scrollbar-thumb: rgba(244, 244, 246, 0.10);
   --scrollbar-thumb-hover: rgba(244, 244, 246, 0.22);
@@ -1146,6 +1167,7 @@ html[data-note-bg="dim"] .editor-wrapper {
   --png-bg-canvas: none;
   --text-main: #F2F3F5;
   --accent-emerald: #23A55A;
+  --accent-invest: #60A5FA;
   --accent-amber: #F0B232;
   --scrollbar-thumb: rgba(242, 243, 245, 0.12);
   --scrollbar-thumb-hover: rgba(242, 243, 245, 0.24);
@@ -1158,6 +1180,7 @@ html[data-note-bg="light"] .editor-wrapper {
   --png-bg-canvas: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
   --text-main: #111827;
   --accent-emerald: #15803D;
+  --accent-invest: #2563EB;
   --accent-amber: #B45309;
   --scrollbar-thumb: rgba(17, 24, 39, 0.12);
   --scrollbar-thumb-hover: rgba(17, 24, 39, 0.24);
@@ -1254,9 +1277,13 @@ html[data-note-bg="light"] .editor-wrapper {
   color: var(--accent-rose);
 }
 
+.chart-trend-pill.invested {
+  color: var(--accent-invest);
+}
+
 .chart-metric-pills {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 3px;
   margin-bottom: 10px;
@@ -1412,6 +1439,10 @@ html[data-note-bg="light"] .editor-wrapper {
   background-color: var(--accent-rose);
 }
 
+.chart-month-dot.invested {
+  background-color: var(--accent-invest);
+}
+
 .chart-month-name {
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -1458,6 +1489,10 @@ html[data-note-bg="light"] .editor-wrapper {
 
 .chart-month-val.negative {
   color: var(--accent-rose);
+}
+
+.chart-month-val.invested {
+  color: var(--accent-invest);
 }
 
 .summary-hero-card {
@@ -1537,8 +1572,30 @@ html[data-note-bg="light"] .editor-wrapper {
   color: var(--accent-rose);
 }
 
+.metric-value.invested {
+  color: var(--accent-invest);
+}
+
+.hero-invested-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-row);
+}
+
+.hero-invested-row .metric-label {
+  margin-bottom: 0;
+}
+
+.hero-invested-row .metric-value {
+  font-size: 16px;
+}
+
 .hero-ratio-wrap {
-  margin-top: 16px;
+  margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--border-row);
   display: flex;
@@ -1549,6 +1606,7 @@ html[data-note-bg="light"] .editor-wrapper {
 .hero-ratio-track {
   width: 100%;
   height: 7px;
+  display: flex;
   background-color: var(--bg-surface-elevated);
   background-image: var(--png-bg-elevated) !important;
   background-repeat: repeat;
@@ -1559,14 +1617,20 @@ html[data-note-bg="light"] .editor-wrapper {
 .hero-ratio-fill {
   height: 100%;
   background-color: var(--accent-rose);
-  border-radius: 9999px;
+  border-radius: 0;
   transition: width 0.25s ease;
+}
+
+.hero-ratio-fill.invested {
+  background-color: var(--accent-invest);
 }
 
 .hero-ratio-labels {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1574,6 +1638,10 @@ html[data-note-bg="light"] .editor-wrapper {
 
 .ratio-spent {
   color: var(--accent-rose);
+}
+
+.ratio-invest {
+  color: var(--accent-invest);
 }
 
 .ratio-free {
@@ -1630,6 +1698,10 @@ html[data-note-bg="light"] .editor-wrapper {
   color: var(--accent-amber);
 }
 
+.category-title.invested {
+  color: var(--accent-invest);
+}
+
 .category-header-right {
   display: inline-flex;
   align-items: center;
@@ -1651,6 +1723,10 @@ html[data-note-bg="light"] .editor-wrapper {
 
 .category-total.expense {
   color: var(--accent-rose);
+}
+
+.category-total.invested {
+  color: var(--accent-invest);
 }
 
 .category-chevron {
@@ -1694,6 +1770,10 @@ html[data-note-bg="light"] .editor-wrapper {
 
 .category-progress-fill.expense {
   background-color: var(--accent-rose);
+}
+
+.category-progress-fill.invested {
+  background-color: var(--accent-invest);
 }
 
 .category-items-list {
@@ -2898,6 +2978,10 @@ html[data-theme="light"] .modal-btn.primary {
   color: var(--accent-amber);
 }
 
+.manual-inline-code.is-invest {
+  color: var(--accent-invest);
+}
+
 .settings-section-block {
   display: flex;
   flex-direction: column;
@@ -3257,7 +3341,8 @@ html[data-theme="duo"] .folder-pill-badge.pending {
   .hero-label,
   .category-title,
   .category-title.income,
-  .category-title.expense {
+  .category-title.expense,
+  .category-title.invested {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;

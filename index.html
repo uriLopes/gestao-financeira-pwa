@@ -56,7 +56,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=59.0">
+  <link rel="stylesheet" href="style.css?v=60.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -261,12 +261,18 @@
                   <span id="heroExpense" class="metric-value expense">R$ 0,00</span>
                 </div>
               </div>
+              <div class="hero-invested-row">
+                <span class="metric-label">Investido</span>
+                <span id="heroInvested" class="metric-value invested">R$ 0,00</span>
+              </div>
               <div id="heroRatioWrap" class="hero-ratio-wrap hidden">
                 <div class="hero-ratio-track">
                   <div id="heroRatioFill" class="hero-ratio-fill" style="width: 0%;"></div>
+                  <div id="heroRatioInvestFill" class="hero-ratio-fill invested" style="width: 0%;"></div>
                 </div>
                 <div class="hero-ratio-labels">
                   <span id="heroRatioSpentText" class="ratio-spent">0% gasto</span>
+                  <span id="heroRatioInvestText" class="ratio-invest hidden">0% investido</span>
                   <span id="heroRatioFreeText" class="ratio-free">100% livre</span>
                 </div>
               </div>
@@ -296,6 +302,10 @@
                   <span id="chartSelectedExpense" class="metric-value expense">R$ 0,00</span>
                 </div>
               </div>
+              <div class="hero-invested-row">
+                <span class="metric-label">Investido</span>
+                <span id="chartSelectedInvested" class="metric-value invested">R$ 0,00</span>
+              </div>
             </div>
 
             <div class="summary-hero-card chart-canvas-card">
@@ -307,6 +317,7 @@
                 <button type="button" class="chart-metric-btn is-active" data-chart-metric="balance" role="tab" aria-selected="true">Saldo</button>
                 <button type="button" class="chart-metric-btn" data-chart-metric="income" role="tab" aria-selected="false">Recebido</button>
                 <button type="button" class="chart-metric-btn" data-chart-metric="expense" role="tab" aria-selected="false">Despesas</button>
+                <button type="button" class="chart-metric-btn" data-chart-metric="invested" role="tab" aria-selected="false">Investido</button>
               </div>
               <div class="chart-svg-wrap">
                 <svg id="monthlyChartSvg" class="monthly-chart-svg" viewBox="0 0 360 188" role="img" aria-label="Gráfico de evolução do saldo mensal"></svg>
@@ -391,7 +402,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v73</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v74</div>
         </div>
       </div>
       <div id="resizerLeft" class="desktop-col-resizer desktop-col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do menu lateral" tabindex="0"></div>
@@ -646,7 +657,7 @@
                 <code class="manual-code-pill">//nome</code>
               </div>
               <p class="manual-item-desc">
-                Digite <code class="manual-inline-code">//gastos essenciais</code> e aperte Enter ou Espaço para converter em <code class="manual-inline-code is-amber">-&gt; Gastos Essenciais</code>. Seções como <code class="manual-inline-code is-green">//recebido</code>, <code class="manual-inline-code is-green">//receita</code> ou <code class="manual-inline-code is-green">//entradas</code> contam como entradas positivas.
+                Digite <code class="manual-inline-code">//gastos essenciais</code> e aperte Enter ou Espaço para converter em <code class="manual-inline-code is-amber">-&gt; Gastos Essenciais</code>. Seções como <code class="manual-inline-code is-green">//recebido</code> contam como entradas, e <code class="manual-inline-code is-invest">//investido</code> (ou <code class="manual-inline-code is-invest">//aporte</code>) separa aportes do gasto no Balanço.
               </p>
             </div>
 
@@ -745,6 +756,6 @@
 
   </div>
 
-  <script src="app.js?v=59.0"></script>
+  <script src="app.js?v=60.0"></script>
 </body>
 </html>
