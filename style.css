@@ -3105,30 +3105,6 @@ html[data-theme="light"] .modal-btn.primary {
   background-color: #F1F3F5;
 }
 
-.category-paid-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.category-paid-done {
-  color: var(--accent-emerald);
-}
-
-.category-paid-left {
-  color: var(--text-label);
-}
-
-.category-paid-left.is-complete {
-  color: var(--accent-emerald);
-}
-
 .dialog-modal-card {
   max-width: 340px;
 }

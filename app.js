@@ -789,23 +789,6 @@
           ? formatBRLPartsHTML(sec.total)
           : (sec.total > 0 ? formatBRLPartsHTML(-Math.abs(sec.total)) : formatBRLPartsHTML(sec.total));
 
-      const paidTotal = sec.items.reduce((acc, it) => acc + (it.isPaid ? it.val : 0), 0);
-      const paidCount = sec.items.filter((it) => it.isPaid).length;
-      const remainingTotal = Math.max(0, sec.total - paidTotal);
-      const showPaidSummary = !isIncome && paidCount > 0 && sec.total > 0;
-      const paidLabel = isInvested ? 'Aplicado' : 'Pago';
-      const completeLabel = isInvested ? 'Meta concluída ✓' : 'Tudo pago ✓';
-      const paidMetaHTML = showPaidSummary
-        ? `
-          <div class="category-paid-meta">
-            <span class="category-paid-done">${paidLabel}: R$ ${formatBRL(paidTotal)}</span>
-            <span class="category-paid-left${remainingTotal === 0 ? ' is-complete' : ''}">${
-              remainingTotal === 0 ? completeLabel : `Falta: R$ ${formatBRL(remainingTotal)}`
-            }</span>
-          </div>
-        `
-        : '';
-
       return `
         <div class="category-card${isCollapsed ? ' collapsed' : ''}" data-sec-key="${escapeHTML(secKey)}">
           <button type="button" class="category-card-header" data-sec-key="${escapeHTML(secKey)}" aria-expanded="${!isCollapsed}">
@@ -820,7 +803,6 @@
           <div class="category-progress-bar">
             <div class="category-progress-fill ${kindClass}" style="width: ${pct}%;"></div>
           </div>
-          ${paidMetaHTML}
           <div class="category-items-list">
             ${itemsRows || '<div style="font-size: 12px; color: var(--text-dim); padding: 4px 0;">Sem lançamentos</div>'}
           </div>
