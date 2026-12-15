@@ -1109,7 +1109,7 @@ html, body {
 }
 
 .capri-sec-header {
-  color: var(--accent-amber);
+  color: var(--accent-rose);
   font-weight: 600;
 }
 
@@ -1118,7 +1118,7 @@ html, body {
 }
 
 .capri-sec-header.expense {
-  color: var(--accent-amber);
+  color: var(--accent-rose);
 }
 
 .capri-sec-header.invested {
@@ -1140,6 +1140,7 @@ html[data-note-bg="dark"] .editor-wrapper {
   --text-main: #FFFFFF;
   --accent-emerald: #34D399;
   --accent-invest: #38BDF8;
+  --accent-rose: #F87171;
   --accent-amber: #FBBF24;
   --scrollbar-thumb: rgba(255, 255, 255, 0.10);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
@@ -1153,6 +1154,7 @@ html[data-note-bg="graphite"] .editor-wrapper {
   --text-main: #F4F4F6;
   --accent-emerald: #2DD48F;
   --accent-invest: #60A5FA;
+  --accent-rose: #F87171;
   --accent-amber: #FBBF24;
   --scrollbar-thumb: rgba(244, 244, 246, 0.10);
   --scrollbar-thumb-hover: rgba(244, 244, 246, 0.22);
@@ -1166,6 +1168,7 @@ html[data-note-bg="dim"] .editor-wrapper {
   --text-main: #F2F3F5;
   --accent-emerald: #23A55A;
   --accent-invest: #60A5FA;
+  --accent-rose: #F23F43;
   --accent-amber: #F0B232;
   --scrollbar-thumb: rgba(242, 243, 245, 0.12);
   --scrollbar-thumb-hover: rgba(242, 243, 245, 0.24);
@@ -1179,6 +1182,7 @@ html[data-note-bg="light"] .editor-wrapper {
   --text-main: #111827;
   --accent-emerald: #15803D;
   --accent-invest: #2563EB;
+  --accent-rose: #DC2626;
   --accent-amber: #B45309;
   --scrollbar-thumb: rgba(17, 24, 39, 0.12);
   --scrollbar-thumb-hover: rgba(17, 24, 39, 0.24);
@@ -2965,8 +2969,8 @@ html[data-theme="light"] .modal-btn.primary {
   color: var(--accent-emerald);
 }
 
-.manual-inline-code.is-amber {
-  color: var(--accent-amber);
+.manual-inline-code.is-rose {
+  color: var(--accent-rose);
 }
 
 .manual-inline-code.is-invest {
