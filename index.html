@@ -56,7 +56,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=60.0">
+  <link rel="stylesheet" href="style.css?v=61.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -227,9 +227,11 @@
         <div id="editorQuickBar" class="editor-quick-bar hidden" role="toolbar" aria-label="Atalhos de edição">
           <button type="button" id="btnQuickSection" class="quick-bar-btn" title="Nova seção (//nome)">// Seção</button>
           <button type="button" id="btnQuickBullet" class="quick-bar-btn" title="Novo item (• )">• Item</button>
-          <button type="button" id="btnToggleGreen" class="quick-bar-btn quick-bar-green" aria-label="Marcar ou remover verde">
-            <span class="remove-green-dot" aria-hidden="true"></span>
-            <span id="btnToggleGreenLabel">✓ Verde</span>
+          <button type="button" id="btnToggleGreen" class="quick-bar-btn quick-bar-green" aria-label="Aplicar ou remover marcador verde">
+            <svg class="quick-bar-check-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="btnToggleGreenLabel">Marcador</span>
           </button>
         </div>
       </section>
@@ -402,7 +404,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v74</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v75</div>
         </div>
       </div>
       <div id="resizerLeft" class="desktop-col-resizer desktop-col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do menu lateral" tabindex="0"></div>
@@ -677,7 +679,7 @@
                 <code class="manual-code-pill is-green">/v/ texto /v/</code>
               </div>
               <p class="manual-item-desc">
-                Envolva qualquer trecho com <code class="manual-inline-code is-green">/v/ texto /v/</code> (ex: <code class="manual-inline-code is-green">/v/ Internet: 120 /v/</code>) para destacar em verde no editor e marcar com check verde (<code class="manual-inline-code is-green">✓</code>) no Balanço. Para remover, toque no texto verde e aperte <strong>Tirar verde</strong> (ou digite <code class="manual-inline-code">/v/</code> dentro dele).
+                Envolva qualquer trecho com <code class="manual-inline-code is-green">/v/ texto /v/</code> (ex: <code class="manual-inline-code is-green">/v/ Internet: 120 /v/</code>) para destacar em verde no editor e marcar com check verde (<code class="manual-inline-code is-green">✓</code>) no Balanço. Você também pode usar o botão <strong>Marcador</strong> (e <strong>Tirar marcador</strong> para remover) na barra rápida do editor.
               </p>
             </div>
 
@@ -756,6 +758,6 @@
 
   </div>
 
-  <script src="app.js?v=60.0"></script>
+  <script src="app.js?v=61.0"></script>
 </body>
 </html>

@@ -1095,11 +1095,8 @@ html, body {
   color: var(--accent-emerald);
 }
 
-.remove-green-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--accent-emerald);
+.quick-bar-check-icon {
+  color: var(--accent-emerald);
   flex-shrink: 0;
 }
 
@@ -1578,20 +1575,19 @@ html[data-note-bg="light"] .editor-wrapper {
 
 .hero-invested-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border-row);
 }
 
 .hero-invested-row .metric-label {
-  margin-bottom: 0;
+  margin-bottom: 2px;
 }
 
 .hero-invested-row .metric-value {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .hero-ratio-wrap {

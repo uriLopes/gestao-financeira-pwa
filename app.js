@@ -1392,7 +1392,7 @@
       btnToggleGreen.classList.toggle('is-green-active', hasGreen);
       if (hasGreen) {
         btnToggleGreen.disabled = false;
-        if (btnToggleGreenLabel) btnToggleGreenLabel.textContent = 'Tirar verde ×';
+        if (btnToggleGreenLabel) btnToggleGreenLabel.textContent = 'Tirar marcador';
       } else {
         const { text, selStart, selEnd } = getEditorState();
         const hasSel = selStart !== selEnd && Boolean(text.slice(selStart, selEnd).trim());
@@ -1403,7 +1403,7 @@
         const isHeaderLine = curLine.startsWith('->') || curLine.startsWith('//');
         const canHighlight = hasSel || (Boolean(curLine) && curLine !== '•' && !isHeaderLine);
         btnToggleGreen.disabled = !canHighlight;
-        if (btnToggleGreenLabel) btnToggleGreenLabel.textContent = '✓ Verde';
+        if (btnToggleGreenLabel) btnToggleGreenLabel.textContent = 'Marcador';
       }
     }
   }
