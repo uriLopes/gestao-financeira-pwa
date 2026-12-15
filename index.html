@@ -34,6 +34,10 @@
           if (cs) cs.setAttribute('content', 'only dark');
           if (scs) scs.setAttribute('content', 'dark');
         }
+        var savedNoteBg = localStorage.getItem('capri_note_bg_v1');
+        if (savedNoteBg === 'dark' || savedNoteBg === 'graphite' || savedNoteBg === 'dim' || savedNoteBg === 'light') {
+          document.documentElement.dataset.noteBg = savedNoteBg;
+        }
       } catch (e) {}
     })();
   </script>
@@ -52,7 +56,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=58.0">
+  <link rel="stylesheet" href="style.css?v=59.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -387,7 +391,7 @@
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v72</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v73</div>
         </div>
       </div>
       <div id="resizerLeft" class="desktop-col-resizer desktop-col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do menu lateral" tabindex="0"></div>
@@ -556,6 +560,32 @@
             </div>
 
             <div class="settings-section-block">
+              <span class="settings-group-label">Fundo das notas</span>
+              <div id="noteBgSegmentedControl" class="theme-segmented-control" role="radiogroup" aria-label="Cor de fundo das notas">
+                <button type="button" class="theme-seg-btn is-active" data-note-bg-choice="auto" role="radio" aria-checked="true">
+                  <span class="theme-swatch-dot is-note-auto" aria-hidden="true"></span>
+                  <span>Do tema</span>
+                </button>
+                <button type="button" class="theme-seg-btn" data-note-bg-choice="dark" role="radio" aria-checked="false">
+                  <span class="theme-swatch-dot is-note-dark" aria-hidden="true"></span>
+                  <span>OLED</span>
+                </button>
+                <button type="button" class="theme-seg-btn" data-note-bg-choice="graphite" role="radio" aria-checked="false">
+                  <span class="theme-swatch-dot is-note-graphite" aria-hidden="true"></span>
+                  <span>Grafite</span>
+                </button>
+                <button type="button" class="theme-seg-btn" data-note-bg-choice="dim" role="radio" aria-checked="false">
+                  <span class="theme-swatch-dot is-note-dim" aria-hidden="true"></span>
+                  <span>Escuro</span>
+                </button>
+                <button type="button" class="theme-seg-btn" data-note-bg-choice="light" role="radio" aria-checked="false">
+                  <span class="theme-swatch-dot is-note-light" aria-hidden="true"></span>
+                  <span>Claro</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-section-block">
               <span class="settings-group-label">Armazenamento Local (.md)</span>
               <div class="settings-folder-card">
                 <div class="settings-folder-head">
@@ -715,6 +745,6 @@
 
   </div>
 
-  <script src="app.js?v=58.0"></script>
+  <script src="app.js?v=59.0"></script>
 </body>
 </html>

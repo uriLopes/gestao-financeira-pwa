@@ -1114,6 +1114,55 @@ html, body {
   color: var(--accent-emerald);
 }
 
+/* Fundo independente exclusivo da area de escrita da nota (Configurações > Fundo das notas) */
+html[data-note-bg="dark"] .editor-wrapper {
+  color-scheme: only dark !important;
+  forced-color-adjust: none !important;
+  --bg-oled: #000000;
+  --png-bg-canvas: none;
+  --text-main: #FFFFFF;
+  --accent-emerald: #34D399;
+  --accent-amber: #FBBF24;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.10);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
+}
+
+html[data-note-bg="graphite"] .editor-wrapper {
+  color-scheme: only dark !important;
+  forced-color-adjust: none !important;
+  --bg-oled: #16171A;
+  --png-bg-canvas: none;
+  --text-main: #F4F4F6;
+  --accent-emerald: #2DD48F;
+  --accent-amber: #FBBF24;
+  --scrollbar-thumb: rgba(244, 244, 246, 0.10);
+  --scrollbar-thumb-hover: rgba(244, 244, 246, 0.22);
+}
+
+html[data-note-bg="dim"] .editor-wrapper {
+  color-scheme: only dark !important;
+  forced-color-adjust: none !important;
+  --bg-oled: #2B2D31;
+  --png-bg-canvas: none;
+  --text-main: #F2F3F5;
+  --accent-emerald: #23A55A;
+  --accent-amber: #F0B232;
+  --scrollbar-thumb: rgba(242, 243, 245, 0.12);
+  --scrollbar-thumb-hover: rgba(242, 243, 245, 0.24);
+}
+
+html[data-note-bg="light"] .editor-wrapper {
+  color-scheme: only light !important;
+  forced-color-adjust: none !important;
+  --bg-oled: #F1F3F5;
+  --png-bg-canvas: linear-gradient(180deg, #F1F3F5 0%, #EFF1F4 100%);
+  --text-main: #111827;
+  --accent-emerald: #15803D;
+  --accent-amber: #B45309;
+  --scrollbar-thumb: rgba(17, 24, 39, 0.12);
+  --scrollbar-thumb-hover: rgba(17, 24, 39, 0.24);
+}
+
 /* Visão de Cards / Dashboard */
 .cards-container {
   width: 100%;
@@ -2954,6 +3003,26 @@ html[data-theme="light"] .modal-btn.primary {
 
 .theme-swatch-dot.is-light {
   background: linear-gradient(135deg, #F1F3F5 50%, #FFFFFF 50%);
+}
+
+.theme-swatch-dot.is-note-auto {
+  background: conic-gradient(#000000 0deg 90deg, #16171A 90deg 180deg, #2B2D31 180deg 270deg, #F1F3F5 270deg 360deg);
+}
+
+.theme-swatch-dot.is-note-dark {
+  background-color: #000000;
+}
+
+.theme-swatch-dot.is-note-graphite {
+  background-color: #16171A;
+}
+
+.theme-swatch-dot.is-note-dim {
+  background-color: #2B2D31;
+}
+
+.theme-swatch-dot.is-note-light {
+  background-color: #F1F3F5;
 }
 
 .category-paid-meta {

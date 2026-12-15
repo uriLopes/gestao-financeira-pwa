@@ -8,6 +8,7 @@
   const STORAGE_KEY = 'financas_notes_v1';
   const ACTIVE_NOTE_KEY = 'financas_active_note_id';
   const THEME_STORAGE_KEY = 'capri_theme_v1';
+  const NOTE_BG_STORAGE_KEY = 'capri_note_bg_v1';
   const NOTE_ORDER_KEY = 'capri_note_order_v1';
   const DESKTOP_COLS_STORAGE_KEY = 'capri_desktop_cols_v1';
 
@@ -162,6 +163,7 @@
   const settingsTabAppearance = document.getElementById('settingsTabAppearance');
   const settingsTabManual = document.getElementById('settingsTabManual');
   const themeButtons = document.querySelectorAll('[data-theme-choice]');
+  const noteBgButtons = document.querySelectorAll('[data-note-bg-choice]');
   const samsungDarkHint = document.getElementById('samsungDarkHint');
 
   // Toast
@@ -3718,6 +3720,11 @@
         applyTheme(btn.dataset.themeChoice, { save: true, notify: true });
       });
     });
+    noteBgButtons.forEach((btn) => {
+      safeOn(btn, 'click', () => {
+        applyNoteBackground(btn.dataset.noteBgChoice, { save: true, notify: true });
+      });
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
@@ -3766,6 +3773,56 @@
     }
   };
 
+  const NOTE_BG_CONFIG = {
+    auto: 'Fundo das notas: Do tema',
+    dark: 'Fundo das notas: OLED',
+    graphite: 'Fundo das notas: Grafite',
+    dim: 'Fundo das notas: Escuro',
+    light: 'Fundo das notas: Claro'
+  };
+
+  function getSavedNoteBackground() {
+    try {
+      const saved = localStorage.getItem(NOTE_BG_STORAGE_KEY);
+      return NOTE_BG_CONFIG[saved] ? saved : 'auto';
+    } catch (e) {
+      return 'auto';
+    }
+  }
+
+  function applyNoteBackground(choice, { save = false, notify = false } = {}) {
+    const activeChoice = NOTE_BG_CONFIG[choice] ? choice : 'auto';
+    if (activeChoice === 'auto') {
+      delete document.documentElement.dataset.noteBg;
+    } else {
+      document.documentElement.dataset.noteBg = activeChoice;
+    }
+
+    noteBgButtons.forEach((btn) => {
+      const isSelected = btn.dataset.noteBgChoice === activeChoice;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    });
+
+    if (save) {
+      try {
+        localStorage.setItem(NOTE_BG_STORAGE_KEY, activeChoice);
+      } catch (e) {}
+    }
+
+    if (samsungDarkHint) {
+      const activeTheme = getSavedTheme();
+      samsungDarkHint.classList.toggle(
+        'hidden',
+        !((activeTheme === 'light' || activeTheme === 'duo' || activeChoice === 'light') && isSamsungForcedDark())
+      );
+    }
+
+    if (notify) {
+      showToast(NOTE_BG_CONFIG[activeChoice]);
+    }
+  }
+
   function isSamsungForcedDark() {
     const isSamsung = /SamsungBrowser/i.test(navigator.userAgent);
     const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -3805,7 +3862,10 @@
     });
 
     if (samsungDarkHint) {
-      samsungDarkHint.classList.toggle('hidden', !((activeTheme === 'light' || activeTheme === 'duo') && isSamsungForcedDark()));
+      samsungDarkHint.classList.toggle(
+        'hidden',
+        !((activeTheme === 'light' || activeTheme === 'duo' || getSavedNoteBackground() === 'light') && isSamsungForcedDark())
+      );
     }
 
     if (save) {
@@ -3834,6 +3894,7 @@
     closeDrawer();
     updateFolderUI();
     applyTheme(getSavedTheme(), { save: false });
+    applyNoteBackground(getSavedNoteBackground(), { save: false });
     switchSettingsTab('appearance');
     if (modalSettings) modalSettings.classList.remove('hidden');
   }
@@ -3886,6 +3947,7 @@
   function init() {
     const bootStart = Date.now();
     applyTheme(getSavedTheme(), { save: false });
+    applyNoteBackground(getSavedNoteBackground(), { save: false });
     loadDesktopColWidths();
     loadNotesFromStorage();
     setupEvents();
