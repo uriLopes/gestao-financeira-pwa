@@ -796,10 +796,11 @@ html, body {
 .note-title {
   flex: 1;
   min-width: 0;
-  font-size: 16.5px;
-  font-weight: 700;
-  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-strong);
   letter-spacing: -0.3px;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1510,11 +1511,11 @@ html[data-note-bg="light"] .editor-wrapper {
 }
 
 .hero-label {
-  font-size: 13px;
-  color: var(--text-muted);
-  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-ui);
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.12em;
 }
 
 .hero-value {
@@ -1679,23 +1680,16 @@ html[data-note-bg="light"] .editor-wrapper {
   margin-bottom: 10px;
 }
 
-.category-title {
-  font-size: 15px;
+.category-title,
+.category-title.income,
+.category-title.expense,
+.category-title.invested {
+  font-size: 11px;
   font-weight: 700;
   font-family: var(--font-sans);
-  color: var(--accent-amber);
-}
-
-.category-title.income {
-  color: var(--accent-emerald);
-}
-
-.category-title.expense {
-  color: var(--accent-amber);
-}
-
-.category-title.invested {
-  color: var(--accent-invest);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-ui);
 }
 
 .category-header-right {
@@ -1782,14 +1776,14 @@ html[data-note-bg="light"] .editor-wrapper {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  padding: 13px 0;
   border-bottom: 1px solid var(--border-row);
   font-size: 13.5px;
 }
 
 .category-item-row:last-child {
   border-bottom: none;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
 }
 
 .category-item-desc-wrap {
@@ -1821,7 +1815,7 @@ html[data-note-bg="light"] .editor-wrapper {
 .category-item-val {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--text-main);
+  color: var(--text-strong);
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -2121,8 +2115,9 @@ html[data-theme="light"] .globe-light-only {
 .section-title {
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-dim);
-  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-ui);
+  letter-spacing: 0.12em;
 }
 
 .text-btn {
@@ -2131,7 +2126,7 @@ html[data-theme="light"] .globe-light-only {
   background-repeat: repeat;
   border: 1px solid var(--border-pill);
   border-radius: 9999px;
-  color: var(--text-main);
+  color: var(--text-ui);
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
@@ -2338,7 +2333,7 @@ html[data-theme="light"] .globe-light-only {
   gap: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-ui);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   background-color: var(--bg-surface-elevated);
@@ -3303,41 +3298,6 @@ html[data-theme="duo"] .folder-pill-badge.pending {
     border-color: var(--border-active);
   }
 
-  .text-btn,
-  .note-item-sub {
-    color: var(--text-ui);
-  }
-
-  /* 4. Tipografia industrial & cores pontuais */
-  .section-title,
-  .hero-label,
-  .category-title,
-  .category-title.income,
-  .category-title.expense,
-  .category-title.invested {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-ui);
-  }
-
-  .category-item-row {
-    padding: 13px 0;
-  }
-
-  .category-item-row:last-child {
-    padding-bottom: 4px;
-  }
-
-  .category-item-desc {
-    color: var(--text-ui);
-  }
-
-  .category-item-val {
-    color: var(--text-strong);
-  }
-
   /* Espaço generoso para rolar além da última escrita e evitar sobreposição com dock/teclado */
   .editor-textarea {
     padding: 18px 18px calc(48vh + env(safe-area-inset-bottom, 0px));
@@ -3507,11 +3467,6 @@ html[data-theme="duo"] .folder-pill-badge.pending {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .note-title {
-    font-size: 16px;
-    line-height: 1.25;
   }
 
   .main-content {
