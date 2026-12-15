@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css?v=57.0">
+  <link rel="stylesheet" href="style.css?v=58.0">
   <style>
     /* Critical inline splash so the pixel loading screen paints immediately without flash */
     #capriLoadingScreen {
@@ -220,14 +220,14 @@
             ></div>
           </div>
         </div>
-        <button type="button" id="btnRemoveGreen" class="remove-green-pill hidden" aria-label="Remover destaque verde">
-          <span class="remove-green-dot" aria-hidden="true"></span>
-          <span>Tirar verde</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+        <div id="editorQuickBar" class="editor-quick-bar hidden" role="toolbar" aria-label="Atalhos de edição">
+          <button type="button" id="btnQuickSection" class="quick-bar-btn" title="Nova seção (//nome)">// Seção</button>
+          <button type="button" id="btnQuickBullet" class="quick-bar-btn" title="Novo item (• )">• Item</button>
+          <button type="button" id="btnToggleGreen" class="quick-bar-btn quick-bar-green" aria-label="Marcar ou remover verde">
+            <span class="remove-green-dot" aria-hidden="true"></span>
+            <span id="btnToggleGreenLabel">✓ Verde</span>
+          </button>
+        </div>
       </section>
 
       <!-- Visão 2: Dashboard Visual em Cards e Gráfico Mensal -->
@@ -298,6 +298,11 @@
               <div class="hero-header" style="margin-bottom: 10px;">
                 <span class="hero-label">Evolução do Saldo</span>
                 <span id="chartTrendPill" class="chart-trend-pill">0 meses</span>
+              </div>
+              <div class="chart-metric-pills" role="tablist" aria-label="Métrica do gráfico">
+                <button type="button" class="chart-metric-btn is-active" data-chart-metric="balance" role="tab" aria-selected="true">Saldo</button>
+                <button type="button" class="chart-metric-btn" data-chart-metric="income" role="tab" aria-selected="false">Recebido</button>
+                <button type="button" class="chart-metric-btn" data-chart-metric="expense" role="tab" aria-selected="false">Despesas</button>
               </div>
               <div class="chart-svg-wrap">
                 <svg id="monthlyChartSvg" class="monthly-chart-svg" viewBox="0 0 360 188" role="img" aria-label="Gráfico de evolução do saldo mensal"></svg>
@@ -371,10 +376,18 @@
             <span class="section-title">SUAS NOTAS</span>
             <button id="btnNewNoteDrawer" class="text-btn">+ Nova nota</button>
           </div>
+          <div class="drawer-search-wrap">
+            <svg class="drawer-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="noteSearchInput" class="drawer-search-input" placeholder="Buscar nota..." autocomplete="off" spellcheck="false" aria-label="Buscar nota">
+            <button type="button" id="btnClearNoteSearch" class="drawer-search-clear hidden" aria-label="Limpar busca">&times;</button>
+          </div>
           <div id="notesList" class="notes-list">
             <!-- Injetado dinamicamente -->
           </div>
-          <div class="drawer-version-tag" aria-hidden="true">capri-v71</div>
+          <div class="drawer-version-tag" aria-hidden="true">capri-v72</div>
         </div>
       </div>
       <div id="resizerLeft" class="desktop-col-resizer desktop-col-resizer-left" role="separator" aria-orientation="vertical" aria-label="Ajustar largura do menu lateral" tabindex="0"></div>
@@ -655,6 +668,18 @@
       </div>
     </div>
 
+    <!-- Modal: Diálogo de Confirmação / Aviso -->
+    <div id="modalDialog" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dialogModalTitle">
+      <div class="modal-card dialog-modal-card">
+        <h3 id="dialogModalTitle" class="modal-title">Confirmar</h3>
+        <p id="dialogModalMessage" class="modal-sub"></p>
+        <div class="profile-modal-actions-row">
+          <button type="button" id="btnDialogCancel" class="modal-btn ghost">Cancelar</button>
+          <button type="button" id="btnDialogConfirm" class="modal-btn primary">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Dock Flutuante Inferior (Mobile <= 768px) -->
     <div class="mobile-bottom-dock-wrap">
       <div id="mobileBottomDock" class="mobile-bottom-dock" aria-label="Ações rápidas">
@@ -690,6 +715,6 @@
 
   </div>
 
-  <script src="app.js?v=57.0"></script>
+  <script src="app.js?v=58.0"></script>
 </body>
 </html>

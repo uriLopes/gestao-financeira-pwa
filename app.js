@@ -25,7 +25,9 @@
   let isUpdatingFromParser = false; // Evita loop de eventos no input
   let currentView = 'editor'; // 'editor' | 'cards'
   let currentDashboardTab = 'balance'; // 'balance' | 'chart'
+  let currentChartMetric = 'balance'; // 'balance' | 'income' | 'expense'
   let chartSelectedNoteId = null;
+  let noteSearchQuery = '';
   let suppressNoteClickUntil = 0;
 
   // --- Elementos do DOM ---
@@ -66,16 +68,23 @@
   const chartSelectedIncome = document.getElementById('chartSelectedIncome');
   const chartSelectedExpense = document.getElementById('chartSelectedExpense');
   const chartTrendPill = document.getElementById('chartTrendPill');
+  const chartMetricButtons = document.querySelectorAll('[data-chart-metric]');
   const monthlyChartSvg = document.getElementById('monthlyChartSvg');
   const chartMonthsCount = document.getElementById('chartMonthsCount');
   const chartMonthsList = document.getElementById('chartMonthsList');
-  const btnRemoveGreen = document.getElementById('btnRemoveGreen');
+  const editorQuickBar = document.getElementById('editorQuickBar');
+  const btnQuickSection = document.getElementById('btnQuickSection');
+  const btnQuickBullet = document.getElementById('btnQuickBullet');
+  const btnToggleGreen = document.getElementById('btnToggleGreen');
+  const btnToggleGreenLabel = document.getElementById('btnToggleGreenLabel');
 
   // Drawer
   const btnMenu = document.getElementById('btnMenu');
   const drawer = document.getElementById('drawer');
   const drawerOverlay = document.getElementById('drawerOverlay');
   const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+  const noteSearchInput = document.getElementById('noteSearchInput');
+  const btnClearNoteSearch = document.getElementById('btnClearNoteSearch');
   const notesList = document.getElementById('notesList');
   const btnNewNoteDrawer = document.getElementById('btnNewNoteDrawer');
   const fileInputBackup = document.getElementById('fileInputBackup');
@@ -476,7 +485,7 @@
     if (editorWrapper) {
       editorWrapper.scrollTop = prevScrollTop;
     }
-    updateRemoveGreenPillVisibility();
+    updateEditorQuickBar();
   }
 
   function parseNumberFromLine(line) {
@@ -720,6 +729,21 @@
         ? formatBRLPartsHTML(sec.total, true)
         : (sec.total > 0 ? formatBRLPartsHTML(-Math.abs(sec.total)) : formatBRLPartsHTML(sec.total));
 
+      const paidTotal = sec.items.reduce((acc, it) => acc + (it.isPaid ? it.val : 0), 0);
+      const paidCount = sec.items.filter((it) => it.isPaid).length;
+      const remainingTotal = Math.max(0, sec.total - paidTotal);
+      const showPaidSummary = !isIncome && paidCount > 0 && sec.total > 0;
+      const paidMetaHTML = showPaidSummary
+        ? `
+          <div class="category-paid-meta">
+            <span class="category-paid-done">Pago: R$ ${formatBRL(paidTotal)}</span>
+            <span class="category-paid-left${remainingTotal === 0 ? ' is-complete' : ''}">${
+              remainingTotal === 0 ? 'Tudo pago ✓' : `Falta: R$ ${formatBRL(remainingTotal)}`
+            }</span>
+          </div>
+        `
+        : '';
+
       return `
         <div class="category-card${isCollapsed ? ' collapsed' : ''}" data-sec-key="${escapeHTML(secKey)}">
           <button type="button" class="category-card-header" data-sec-key="${escapeHTML(secKey)}" aria-expanded="${!isCollapsed}">
@@ -734,6 +758,7 @@
           <div class="category-progress-bar">
             <div class="category-progress-fill ${kindClass}" style="width: ${pct}%;"></div>
           </div>
+          ${paidMetaHTML}
           <div class="category-items-list">
             ${itemsRows || '<div style="font-size: 12px; color: var(--text-dim); padding: 4px 0;">Sem lançamentos</div>'}
           </div>
@@ -928,11 +953,27 @@
       btnChartOpenNote.classList.toggle('hidden', selected.noteId === currentNoteId);
     }
 
+    const metricVal = (item) => {
+      if (currentChartMetric === 'income') return item.income;
+      if (currentChartMetric === 'expense') return item.expense;
+      return item.balance;
+    };
+
+    const metricDelta = (idx) => {
+      if (idx <= 0) return null;
+      return metricVal(series[idx]) - metricVal(series[idx - 1]);
+    };
+
+    const selectedDelta = metricDelta(selectedIdx);
+
     if (chartTrendPill) {
-      if (selected.delta !== null) {
-        const deltaPrefix = selected.delta > 0 ? '+' : (selected.delta < 0 ? '-' : '');
-        chartTrendPill.textContent = `${deltaPrefix}R$ ${formatBRL(Math.abs(selected.delta))} vs ant.`;
-        chartTrendPill.className = `chart-trend-pill ${selected.delta > 0 ? 'positive' : (selected.delta < 0 ? 'negative' : '')}`;
+      if (selectedDelta !== null) {
+        const deltaPrefix = selectedDelta > 0 ? '+' : (selectedDelta < 0 ? '-' : '');
+        const deltaClass = currentChartMetric === 'expense'
+          ? (selectedDelta < 0 ? 'positive' : (selectedDelta > 0 ? 'negative' : ''))
+          : (selectedDelta > 0 ? 'positive' : (selectedDelta < 0 ? 'negative' : ''));
+        chartTrendPill.textContent = `${deltaPrefix}R$ ${formatBRL(Math.abs(selectedDelta))} vs ant.`;
+        chartTrendPill.className = `chart-trend-pill ${deltaClass}`;
       } else {
         chartTrendPill.textContent = `${series.length} ${series.length === 1 ? 'mês' : 'meses'}`;
         chartTrendPill.className = 'chart-trend-pill';
@@ -949,11 +990,11 @@
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
-    const vals = series.map((s) => s.balance);
+    const vals = series.map(metricVal);
     let minV = Math.min(0, ...vals);
     let maxV = Math.max(0, ...vals);
     if (minV === maxV) {
-      minV = -100;
+      minV = currentChartMetric === 'balance' ? -100 : 0;
       maxV = 100;
     } else {
       const span = maxV - minV;
@@ -969,10 +1010,12 @@
       const x = series.length === 1
         ? padL + plotW / 2
         : padL + (i / (series.length - 1)) * plotW;
+      const val = metricVal(s);
       return {
         ...s,
+        metricValue: val,
         x,
-        y: toY(s.balance)
+        y: toY(val)
       };
     });
 
@@ -988,9 +1031,15 @@
     const showZeroLabel = minV < 0 || maxV > 0;
     const labelStep = coords.length > 6 ? Math.ceil(coords.length / 5) : 1;
 
+    const getPointColor = (val) => {
+      if (currentChartMetric === 'income') return 'var(--accent-emerald)';
+      if (currentChartMetric === 'expense') return 'var(--accent-rose)';
+      return val < 0 ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+    };
+
     const pointsMarkup = coords.map((pt, idx) => {
       const isSel = idx === selectedIdx;
-      const ptColor = pt.balance < 0 ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+      const ptColor = getPointColor(pt.metricValue);
       const showLbl = isSel || idx === 0 || idx === coords.length - 1 || idx % labelStep === 0;
       const hitX = Math.max(0, pt.x - hitW / 2).toFixed(2);
       return `
@@ -1001,8 +1050,9 @@
       `;
     }).join('');
 
-    monthlyChartSvg.innerHTML = `
-      <defs>
+    const solidStrokeColor = currentChartMetric === 'expense' ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+    const strokeDef = currentChartMetric === 'balance'
+      ? `
         <linearGradient id="capriChartStrokeGrad" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="var(--accent-emerald)"/>
           <stop offset="${zeroPct}%" stop-color="var(--accent-emerald)"/>
@@ -1015,7 +1065,20 @@
           <stop offset="${zeroPct}%" stop-color="var(--accent-rose)" stop-opacity="0.02"/>
           <stop offset="100%" stop-color="var(--accent-rose)" stop-opacity="0.24"/>
         </linearGradient>
-      </defs>
+      `
+      : `
+        <linearGradient id="capriChartStrokeGrad" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${solidStrokeColor}"/>
+          <stop offset="100%" stop-color="${solidStrokeColor}"/>
+        </linearGradient>
+        <linearGradient id="capriChartFillGrad" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${solidStrokeColor}" stop-opacity="0.24"/>
+          <stop offset="100%" stop-color="${solidStrokeColor}" stop-opacity="0.02"/>
+        </linearGradient>
+      `;
+
+    monthlyChartSvg.innerHTML = `
+      <defs>${strokeDef}</defs>
       <line x1="${padL}" y1="${yZero.toFixed(2)}" x2="${W - padR}" y2="${yZero.toFixed(2)}" class="chart-zero-line"/>
       ${showZeroLabel ? `<text x="${padL}" y="${(yZero - 5).toFixed(2)}" class="chart-zero-label">R$ 0</text>` : ''}
       <line x1="${selectedPt.x.toFixed(2)}" y1="${padT}" x2="${selectedPt.x.toFixed(2)}" y2="${H - padB}" class="chart-cursor-line"/>
@@ -1028,16 +1091,23 @@
       chartMonthsCount.textContent = `${series.length} ${series.length === 1 ? 'mês' : 'meses'}`;
     }
 
-    const listDesc = [...series].reverse();
-    chartMonthsList.innerHTML = listDesc.map((item) => {
+    const listDesc = series.map((item, idx) => ({ item, idx, mVal: metricVal(item), mDelta: metricDelta(idx) })).reverse();
+    chartMonthsList.innerHTML = listDesc.map(({ item, mVal, mDelta }) => {
       const isSel = item.noteId === selected.noteId;
-      const tone = item.balance > 0 ? 'positive' : (item.balance < 0 ? 'negative' : 'neutral');
+      const tone = currentChartMetric === 'income'
+        ? (mVal > 0 ? 'positive' : 'neutral')
+        : currentChartMetric === 'expense'
+          ? (mVal > 0 ? 'negative' : 'neutral')
+          : (mVal > 0 ? 'positive' : (mVal < 0 ? 'negative' : 'neutral'));
       let deltaBadge = '';
-      if (item.delta !== null && item.delta !== 0) {
-        const dTone = item.delta > 0 ? 'positive' : 'negative';
-        const dSign = item.delta > 0 ? '+' : '-';
-        deltaBadge = `<span class="chart-month-delta ${dTone}">${dSign}R$ ${formatBRL(Math.abs(item.delta))}</span>`;
+      if (mDelta !== null && mDelta !== 0) {
+        const dTone = currentChartMetric === 'expense'
+          ? (mDelta < 0 ? 'positive' : 'negative')
+          : (mDelta > 0 ? 'positive' : 'negative');
+        const dSign = mDelta > 0 ? '+' : '-';
+        deltaBadge = `<span class="chart-month-delta ${dTone}">${dSign}R$ ${formatBRL(Math.abs(mDelta))}</span>`;
       }
+      const displayAmount = currentChartMetric === 'expense' && mVal > 0 ? -Math.abs(mVal) : mVal;
       return `
         <button type="button" class="chart-month-row${isSel ? ' is-selected' : ''}" data-chart-note-id="${escapeHTML(item.noteId)}">
           <span class="chart-month-left">
@@ -1046,7 +1116,7 @@
           </span>
           <span class="chart-month-right">
             ${deltaBadge}
-            <span class="chart-month-val ${tone}">${formatBRLPartsHTML(item.balance)}</span>
+            <span class="chart-month-val ${tone}">${formatBRLPartsHTML(displayAmount, currentChartMetric === 'income')}</span>
           </span>
         </button>
       `;
@@ -1229,10 +1299,110 @@
     return matched;
   }
 
-  function updateRemoveGreenPillVisibility() {
-    if (!btnRemoveGreen) return;
+  function updateEditorQuickBar() {
+    if (!editorQuickBar) return;
+    const isEditorFocused = Boolean(
+      editor &&
+      document.activeElement === editor &&
+      (isDesktopWorkspace() || currentView === 'editor')
+    );
+    editorQuickBar.classList.toggle('hidden', !isEditorFocused);
+    if (!isEditorFocused) return;
+
     const hasGreen = getGreenSpansIntersectingSelection().length > 0;
-    btnRemoveGreen.classList.toggle('hidden', !hasGreen);
+    if (btnToggleGreen) {
+      btnToggleGreen.classList.toggle('is-green-active', hasGreen);
+      if (hasGreen) {
+        btnToggleGreen.disabled = false;
+        if (btnToggleGreenLabel) btnToggleGreenLabel.textContent = 'Tirar verde ×';
+      } else {
+        const { text, selStart, selEnd } = getEditorState();
+        const hasSel = selStart !== selEnd && Boolean(text.slice(selStart, selEnd).trim());
+        const lineStart = text.lastIndexOf('\n', selStart - 1) + 1;
+        let lineEnd = text.indexOf('\n', selStart);
+        if (lineEnd === -1) lineEnd = text.length;
+        const curLine = text.slice(lineStart, lineEnd).trim();
+        const isHeaderLine = curLine.startsWith('->') || curLine.startsWith('//');
+        const canHighlight = hasSel || (Boolean(curLine) && curLine !== '•' && !isHeaderLine);
+        btnToggleGreen.disabled = !canHighlight;
+        if (btnToggleGreenLabel) btnToggleGreenLabel.textContent = '✓ Verde';
+      }
+    }
+  }
+
+  function applyGreenAtSelection() {
+    if (!editor || (currentView !== 'editor' && !isDesktopWorkspace())) return;
+    if (document.activeElement !== editor) {
+      editor.focus({ preventScroll: true });
+    }
+    const { text, selStart, selEnd } = getEditorState();
+    let targetStart = selStart;
+    let targetEnd = selEnd;
+
+    if (targetStart === targetEnd) {
+      const lineStart = text.lastIndexOf('\n', selStart - 1) + 1;
+      let lineEnd = text.indexOf('\n', selStart);
+      if (lineEnd === -1) lineEnd = text.length;
+      const line = text.slice(lineStart, lineEnd);
+      const trimmed = line.trim();
+      if (!trimmed || trimmed === '•' || trimmed.startsWith('->') || trimmed.startsWith('//')) {
+        return;
+      }
+      const leadingWs = line.length - line.trimStart().length;
+      const trailingWs = line.length - line.trimEnd().length;
+      targetStart = lineStart + leadingWs;
+      targetEnd = lineEnd - trailingWs;
+    }
+
+    const chunk = stripGreenMarkers(text.slice(targetStart, targetEnd));
+    if (!chunk.trim()) return;
+
+    const wrapped = chunk
+      .split('\n')
+      .map((part) => (part.trim() ? `/v/ ${part.trim()} /v/` : part))
+      .join('\n');
+
+    const nextText = text.slice(0, targetStart) + wrapped + text.slice(targetEnd);
+    const nextCursor = targetStart + wrapped.length;
+    const parsed = processDocument(nextText, nextCursor, nextCursor);
+    isUpdatingFromParser = true;
+    setEditorState(parsed.text, parsed.selStart, parsed.selEnd, true);
+    isUpdatingFromParser = false;
+
+    recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, true);
+    updateUI(parsed);
+    saveCurrentNoteDebounced();
+    updateEditorQuickBar();
+  }
+
+  function insertQuickSyntax(kind) {
+    if (!editor || (currentView !== 'editor' && !isDesktopWorkspace())) return;
+    if (document.activeElement !== editor) {
+      editor.focus({ preventScroll: true });
+    }
+    const { text, selStart, selEnd } = getEditorState();
+    const lineStart = text.lastIndexOf('\n', selStart - 1) + 1;
+    let lineEnd = text.indexOf('\n', selStart);
+    if (lineEnd === -1) lineEnd = text.length;
+    const curLine = text.slice(lineStart, lineEnd);
+
+    let insertStr = '';
+    if (kind === 'section') {
+      if (curLine.trim().startsWith('//')) return;
+      insertStr = curLine.trim() === '' ? '//' : '\n//';
+    } else if (kind === 'bullet') {
+      if (curLine.trim() === '') {
+        insertStr = '• ';
+      } else if (curLine.trim() === '•') {
+        return;
+      } else {
+        insertStr = '\n• ';
+      }
+    }
+
+    if (!insertStr) return;
+    replaceTextRange(selStart, selEnd, insertStr, selStart + insertStr.length);
+    handleEditorInput(true);
   }
 
   function removeGreenAtSelection() {
@@ -1296,7 +1466,7 @@
     }
 
     if (!removedAny) {
-      updateRemoveGreenPillVisibility();
+      updateEditorQuickBar();
       return;
     }
 
@@ -1312,7 +1482,7 @@
     recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, true);
     updateUI(parsed);
     saveCurrentNoteDebounced();
-    updateRemoveGreenPillVisibility();
+    updateEditorQuickBar();
   }
 
   function sanitizeGreenSpansBeforeParse() {
@@ -1397,7 +1567,7 @@
     recordHistorySnapshot(parsed.text, parsed.selStart, parsed.selEnd, forceStep);
     updateUI(parsed);
     saveCurrentNoteDebounced();
-    updateRemoveGreenPillVisibility();
+    updateEditorQuickBar();
   }
 
   function handleEnterShortcut() {
@@ -2271,7 +2441,31 @@
 
   function renderDrawerNotesList() {
     notesList.innerHTML = '';
-    notes.forEach((note) => {
+    const normQuery = noteSearchQuery
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    const filteredNotes = normQuery
+      ? notes.filter((n) => {
+          const t = String(n.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          const c = String(n.content || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          return t.includes(normQuery) || c.includes(normQuery);
+        })
+      : notes;
+
+    if (filteredNotes.length === 0) {
+      notesList.innerHTML = '<div class="notes-empty-filter">Nenhuma nota encontrada.</div>';
+      return;
+    }
+
+    const canShowGrip = !normQuery && notes.length > 1;
+    const gripMarkup = canShowGrip
+      ? `<span class="note-item-grip" aria-hidden="true"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span>`
+      : '';
+
+    filteredNotes.forEach((note) => {
       const item = document.createElement('div');
       item.className = `note-item ${note.id === currentNoteId ? 'active' : ''}`;
       item.dataset.noteId = note.id;
@@ -2285,6 +2479,7 @@
       const subTone = displayVal > 0 ? 'positive' : (displayVal < 0 ? 'negative' : 'neutral');
 
       item.innerHTML = `
+        ${gripMarkup}
         <div class="note-item-info">
           <span class="note-item-title">${escapeHTML(note.title)}</span>
           <span class="note-item-sub ${subTone}"><span class="note-sub-prefix">Saldo:</span> <span class="note-sub-val">${sumValText}</span></span>
@@ -2477,7 +2672,7 @@
 
     notesList.addEventListener('touchstart', (e) => {
       drag.lastTouchAt = Date.now();
-      if (e.touches.length !== 1 || notes.length <= 1) return;
+      if (e.touches.length !== 1 || notes.length <= 1 || noteSearchQuery.trim()) return;
       if (e.target.closest('.note-item-del')) return;
       const item = e.target.closest('.note-item');
       if (!item) return;
@@ -2527,7 +2722,7 @@
     window.addEventListener('touchcancel', onTouchEnd);
 
     notesList.addEventListener('mousedown', (e) => {
-      if (e.button !== 0 || Date.now() - drag.lastTouchAt < 700 || notes.length <= 1) return;
+      if (e.button !== 0 || Date.now() - drag.lastTouchAt < 700 || notes.length <= 1 || noteSearchQuery.trim()) return;
       if (e.target.closest('.note-item-del')) return;
       const item = e.target.closest('.note-item');
       if (!item) return;
@@ -2701,13 +2896,69 @@
     showToast(`Mês duplicado como "${newNote.title}"!`);
   }
 
-  function deleteNote(noteId) {
+  let activeDialogResolver = null;
+
+  function closeDialogModal(result = false) {
+    const modal = document.getElementById('modalDialog');
+    if (modal) modal.classList.add('hidden');
+    if (activeDialogResolver) {
+      const resolve = activeDialogResolver;
+      activeDialogResolver = null;
+      resolve(Boolean(result));
+    }
+  }
+
+  function showDialogModal({
+    title = 'Confirmar',
+    message = '',
+    confirmText = 'Confirmar',
+    cancelText = 'Cancelar',
+    danger = false,
+    alertOnly = false
+  } = {}) {
+    const modal = document.getElementById('modalDialog');
+    const titleEl = document.getElementById('dialogModalTitle');
+    const msgEl = document.getElementById('dialogModalMessage');
+    const btnCancel = document.getElementById('btnDialogCancel');
+    const btnConfirm = document.getElementById('btnDialogConfirm');
+
+    if (!modal || !titleEl || !msgEl || !btnConfirm) {
+      return Promise.resolve(true);
+    }
+
+    if (activeDialogResolver) {
+      closeDialogModal(false);
+    }
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    btnConfirm.textContent = confirmText;
+    btnConfirm.className = `modal-btn ${danger ? 'danger' : 'primary'}`;
+    if (btnCancel) {
+      btnCancel.textContent = cancelText;
+      btnCancel.classList.toggle('hidden', alertOnly);
+    }
+
+    modal.classList.remove('hidden');
+    return new Promise((resolve) => {
+      activeDialogResolver = resolve;
+    });
+  }
+
+  async function deleteNote(noteId) {
     if (notes.length <= 1) {
       showToast('Não é possível excluir a única nota existente.');
       return;
     }
     const note = notes.find((n) => n.id === noteId);
-    if (!confirm(`Deseja realmente excluir a nota "${note ? note.title : ''}"?`)) return;
+    const confirmed = await showDialogModal({
+      title: 'Excluir Nota',
+      message: `Deseja realmente excluir "${note ? note.title : 'esta nota'}"? Essa ação remove a nota permanentemente.`,
+      confirmText: 'Excluir',
+      cancelText: 'Cancelar',
+      danger: true
+    });
+    if (!confirmed) return;
 
     notes = notes.filter((n) => n.id !== noteId);
     saveNoteOrder();
@@ -2816,7 +3067,13 @@
         if (!Array.isArray(imported)) {
           throw new Error('Formato inválido.');
         }
-        if (confirm(`Importar ${imported.length} nota(s) do arquivo? Seus dados atuais serão substituídos pelo backup.`)) {
+        const confirmed = await showDialogModal({
+          title: 'Restaurar Backup',
+          message: `Importar ${imported.length} nota(s) do arquivo? Os dados atuais serão substituídos.`,
+          confirmText: 'Importar',
+          cancelText: 'Cancelar'
+        });
+        if (confirmed) {
           notes = imported.map((n) => ({
             ...n,
             fileName: n.fileName || noteTitleToFileName(n.title, imported, n.id)
@@ -2831,7 +3088,12 @@
           showToast('Backup restaurado com sucesso!');
         }
       } catch (err) {
-        alert('Erro ao importar arquivo JSON: formato inválido.');
+        await showDialogModal({
+          title: 'Arquivo Inválido',
+          message: 'Não foi possível importar o arquivo JSON selecionado.',
+          confirmText: 'Ok',
+          alertOnly: true
+        });
       }
     };
     reader.readAsText(file);
@@ -3054,7 +3316,7 @@
         }
       }
       syncDesktopTopbarToggle();
-      updateRemoveGreenPillVisibility();
+      updateEditorQuickBar();
       updateHistoryButtons();
       return;
     }
@@ -3080,7 +3342,7 @@
       editor.focus({ preventScroll: true });
     }
     syncDesktopTopbarToggle();
-    updateRemoveGreenPillVisibility();
+    updateEditorQuickBar();
     updateHistoryButtons();
   }
 
@@ -3125,31 +3387,81 @@
     safeOn(editor, 'input', handleEditorInput);
     safeOn(editor, 'keydown', handleEditorKeyDown);
     safeOn(editor, 'paste', handleEditorPaste);
-    safeOn(editor, 'focus', updateRemoveGreenPillVisibility);
+    safeOn(editor, 'focus', updateEditorQuickBar);
     safeOn(editor, 'blur', () => {
-      setTimeout(updateRemoveGreenPillVisibility, 80);
+      setTimeout(updateEditorQuickBar, 80);
     });
-    document.addEventListener('selectionchange', updateRemoveGreenPillVisibility);
+    document.addEventListener('selectionchange', updateEditorQuickBar);
 
-    if (btnRemoveGreen) {
-      let lastTouchRemoveAt = 0;
-      btnRemoveGreen.addEventListener('touchstart', (e) => {
+    function bindNoBlurTap(btn, action) {
+      if (!btn) return;
+      let lastTouchAt = 0;
+      btn.addEventListener('touchstart', (e) => {
         e.preventDefault();
       }, { passive: false });
-      btnRemoveGreen.addEventListener('touchend', (e) => {
+      btn.addEventListener('touchend', (e) => {
         e.preventDefault();
-        lastTouchRemoveAt = Date.now();
-        removeGreenAtSelection();
+        lastTouchAt = Date.now();
+        if (!btn.disabled) action();
       }, { passive: false });
-      btnRemoveGreen.addEventListener('mousedown', (e) => {
+      btn.addEventListener('mousedown', (e) => {
         e.preventDefault();
       });
-      btnRemoveGreen.addEventListener('click', (e) => {
+      btn.addEventListener('click', (e) => {
         e.preventDefault();
-        if (Date.now() - lastTouchRemoveAt < 500) return;
-        removeGreenAtSelection();
+        if (Date.now() - lastTouchAt < 500 || btn.disabled) return;
+        action();
       });
     }
+
+    bindNoBlurTap(btnQuickSection, () => insertQuickSyntax('section'));
+    bindNoBlurTap(btnQuickBullet, () => insertQuickSyntax('bullet'));
+    bindNoBlurTap(btnToggleGreen, () => {
+      if (getGreenSpansIntersectingSelection().length > 0) {
+        removeGreenAtSelection();
+      } else {
+        applyGreenAtSelection();
+      }
+    });
+
+    safeOn(noteSearchInput, 'input', () => {
+      noteSearchQuery = noteSearchInput.value || '';
+      if (btnClearNoteSearch) {
+        btnClearNoteSearch.classList.toggle('hidden', !noteSearchQuery.trim());
+      }
+      renderDrawerNotesList();
+    });
+    safeOn(btnClearNoteSearch, 'click', () => {
+      noteSearchQuery = '';
+      if (noteSearchInput) {
+        noteSearchInput.value = '';
+        noteSearchInput.focus();
+      }
+      if (btnClearNoteSearch) btnClearNoteSearch.classList.add('hidden');
+      renderDrawerNotesList();
+    });
+
+    chartMetricButtons.forEach((btn) => {
+      safeOn(btn, 'click', () => {
+        const nextMetric = btn.dataset.chartMetric;
+        currentChartMetric = (nextMetric === 'income' || nextMetric === 'expense') ? nextMetric : 'balance';
+        chartMetricButtons.forEach((b) => {
+          const isAct = b === btn;
+          b.classList.toggle('is-active', isAct);
+          b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        renderMonthlyChart();
+      });
+    });
+
+    const modalDialog = document.getElementById('modalDialog');
+    const btnDialogCancel = document.getElementById('btnDialogCancel');
+    const btnDialogConfirm = document.getElementById('btnDialogConfirm');
+    safeOn(btnDialogCancel, 'click', () => closeDialogModal(false));
+    safeOn(btnDialogConfirm, 'click', () => closeDialogModal(true));
+    safeOn(modalDialog, 'click', (e) => {
+      if (e.target === modalDialog) closeDialogModal(false);
+    });
 
     safeOn(editorWrapper, 'click', (e) => {
       if (!editor) return;
@@ -3413,6 +3725,7 @@
       closeDrawer();
       closeUserProfileModal();
       closeSettingsModal();
+      closeDialogModal(false);
       if (modalNewNote) modalNewNote.classList.add('hidden');
       if (modalDuplicate) modalDuplicate.classList.add('hidden');
     });
